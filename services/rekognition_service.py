@@ -43,6 +43,12 @@ class RekognitionService:
                 raise
 
     @classmethod
+    def eliminar_coleccion(cls, departamento_id: str) -> dict:
+        """Elimina la colección de Rekognition asociada a un departamento."""
+        collection_id = cls.obtener_nombre_coleccion(departamento_id)
+        return rekognition.delete_collection(CollectionId=collection_id)
+
+    @classmethod
     def buscar_rostro_en_departamento(
             cls, departamento_id: str, image_bytes: bytes, umbral: float = 90.0,
             crear_collection: bool = True

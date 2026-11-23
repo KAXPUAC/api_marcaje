@@ -42,6 +42,37 @@ def status_departamento(coddepa: str, current_user: dict = Depends(get_current_u
         raise
 
 
+
+@router.delete("/departamento/{coddepa}/")
+def eliminar_coleccion_departamento(
+        coddepa: str,
+        current_user: dict = Depends(get_current_user),
+):
+    """Elimina la colección de Rekognition de un departamento."""
+    collection_id = RekognitionService.obtener_nombre_coleccion(coddepa)
+
+    try:
+        response = RekognitionService.eliminar_coleccion(coddepa)
+        return {
+            "message": "Colección eliminada correctamente",
+            "collection_id": collection_id,
+            "status_code": response.get("StatusCode"),
+        }
+    except ClientError as e:
+        error_code = e.response.get("Error", {}).get("Code")
+        if error_code == "ResourceNotFoundException":
+            raise HTTPException(
+                status_code=404,
+                detail=f"La colección {collection_id} no existe",
+            ) from e
+
+        logger.exception("Error al eliminar la colección %s", collection_id)
+        raise HTTPException(
+            status_code=502,
+            detail=f"Error al eliminar la colección {collection_id}",
+        ) from e
+
+
 @router.get("/departamentos")
 def get_departamentos(current_user: dict = Depends(get_current_user)):
     """Obtiene la lista de departamentos de Oracle"""
