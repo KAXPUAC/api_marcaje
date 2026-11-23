@@ -1,447 +1,2583 @@
 {
-    "name": "API Marcaje",
-    "version": "1.0.0",
-    "description": "Documentación de los endpoints disponibles para consumir la API.",
-    "base_url": "http://localhost:8000",
-    "api_prefix": "/api/v1",
-    "openapi_source": "/openapi.json",
-    "swagger_ui": "/docs",
-    "redoc_ui": "/redoc",
-    "authentication": {
-        "type": "Bearer JWT",
-        "header": "Authorization: Bearer <access_token>",
-        "access_token_expires_in_seconds": 1800,
-        "refresh_token_expires_in_seconds": 2592000,
-        "renew_endpoint": "POST /api/v1/auth/token/refresh",
-        "logout_endpoint": "POST /api/v1/auth/logout"
+  "openapi": "3.1.0",
+  "info": {
+    "title": "API de Marcaje",
+    "description": "API para el sistema de marcaje de personal y docentes, con reconocimiento facial y autenticación social.",
+    "version": "1.0.0"
+  },
+  "paths": {
+    "/health": {
+      "get": {
+        "summary": "Health Check",
+        "operationId": "health_check_health_get",
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+
+                }
+              }
+            }
+          }
+        }
+      }
     },
-    "face_liveness": {
-        "confidence_threshold": 90,
-        "session_ttl_seconds": 180,
-        "session_reuse": "not_allowed",
-        "client_requirement": "El cliente debe completar la sesión utilizando Amazon Amplify Face Liveness mediante un WebView.",
-        "identity_pool_id": "Identificador público de Cognito utilizado por Amplify para configurar el Identity Pool y obtener credenciales temporales; no es una clave AWS.",
-        "identity_pool_requirements": [
-            "El Identity Pool debe permitir acceso guest/no autenticado para el flujo de Face Liveness.",
-            "El rol guest debe tener únicamente los permisos necesarios para el streaming, empezando por rekognition:StartFaceLivenessSession.",
-            "Las credenciales administrativas y las claves AWS permanentes permanecen exclusivamente en el backend."
+    "/api/v1/auth/token": {
+      "post": {
+        "tags": [
+          "Autenticación",
+          "Autenticación"
+        ],
+        "summary": "Get Token",
+        "operationId": "get_token_api_v1_auth_token_post",
+        "requestBody": {
+          "content": {
+            "application/x-www-form-urlencoded": {
+              "schema": {
+                "$ref": "#/components/schemas/Body_get_token_api_v1_auth_token_post"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/TokenResponse"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/auth/token/refresh": {
+      "post": {
+        "tags": [
+          "Autenticación",
+          "Autenticación"
+        ],
+        "summary": "Refresh Token",
+        "operationId": "refresh_token_api_v1_auth_token_refresh_post",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/RefreshTokenRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/TokenResponse"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/auth/google": {
+      "post": {
+        "tags": [
+          "Autenticación",
+          "Autenticación"
+        ],
+        "summary": "Google Login",
+        "operationId": "google_login_api_v1_auth_google_post",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/SocialLoginRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/TokenResponse"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/auth/microsoft": {
+      "post": {
+        "tags": [
+          "Autenticación",
+          "Autenticación"
+        ],
+        "summary": "Microsoft Login",
+        "operationId": "microsoft_login_api_v1_auth_microsoft_post",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/SocialLoginRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/TokenResponse"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/auth/facial": {
+      "post": {
+        "tags": [
+          "Autenticación",
+          "Autenticación"
+        ],
+        "summary": "Facial Auth",
+        "description": "Auténtica al usuario buscando su rostro en todos los departamentos.",
+        "operationId": "facial_auth_api_v1_auth_facial_post",
+        "requestBody": {
+          "content": {
+            "multipart/form-data": {
+              "schema": {
+                "$ref": "#/components/schemas/Body_facial_auth_api_v1_auth_facial_post"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/TokenResponse"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/auth/facial/liveness": {
+      "post": {
+        "tags": [
+          "Autenticación",
+          "Autenticación"
+        ],
+        "summary": "Facial Liveness Login",
+        "description": "Valida liveness, reconoce el rostro y genera los tokens.",
+        "operationId": "facial_liveness_login_api_v1_auth_facial_liveness_post",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/LivenessRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/LivenessLoginResponse"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/auth/facial/liveness/session": {
+      "post": {
+        "tags": [
+          "Autenticación",
+          "Autenticación"
+        ],
+        "summary": "Crear sesión pública de liveness para login",
+        "description": "Crea una sesión de Amazon Face Liveness exclusiva para autenticación facial.",
+        "operationId": "create_facial_liveness_session_api_v1_auth_facial_liveness_session_post",
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/LivenessSessionResponse"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/auth/logout": {
+      "post": {
+        "tags": [
+          "Autenticación",
+          "Autenticación"
+        ],
+        "summary": "Logout Token",
+        "operationId": "logout_token_api_v1_auth_logout_post",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/RefreshTokenRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/auth/users/me": {
+      "get": {
+        "tags": [
+          "Autenticación",
+          "Autenticación"
+        ],
+        "summary": "Read Users Me",
+        "operationId": "read_users_me_api_v1_auth_users_me_get",
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/TokenMeResponse"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "OAuth2PasswordBearer": []
+          }
         ]
+      }
     },
-    "common_errors": {
-        "400": {
-            "content_type": "application/json",
-            "body": {
-                "detail": "Descripción del error"
+    "/api/v1/recognize/liveness/session": {
+      "post": {
+        "tags": [
+          "Reconocimiento Facial",
+          "Reconocimiento Facial"
+        ],
+        "summary": "Create Liveness Session",
+        "description": "Crea una sesión protegida para reconocimiento o marcaje.",
+        "operationId": "create_liveness_session_api_v1_recognize_liveness_session_post",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ProtectedLivenessSessionRequest"
+              }
             }
+          },
+          "required": true
         },
-        "401": {
-            "content_type": "application/json",
-            "body": {
-                "detail": "Invalid authentication credentials"
-            },
-            "action": "Renovar el access_token usando el refresh_token."
-        },
-        "500": {
-            "content_type": "application/json",
-            "body": {
-                "detail": "Descripción del error interno"
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/LivenessSessionResponse"
+                }
+              }
             }
-        }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "OAuth2PasswordBearer": []
+          }
+        ]
+      }
     },
-    "endpoints": [
-        {
-            "name": "Health check",
-            "method": "GET",
-            "path": "/health",
-            "authentication_required": false,
-            "parameters": [],
-            "request": null,
-            "response": {
-                "status": 200,
-                "content_type": "application/json",
-                "body": {
-                    "status": "ok"
-                }
-            }
-        },
-        {
-            "name": "Iniciar sesión",
-            "method": "POST",
-            "path": "/api/v1/auth/token",
-            "authentication_required": false,
-            "content_type": "application/x-www-form-urlencoded",
-            "parameters": [
-                {
-                    "name": "username",
-                    "location": "form",
-                    "type": "string",
-                    "required": true
-                },
-                {
-                    "name": "password",
-                    "location": "form",
-                    "type": "string",
-                    "required": true
-                }
-            ],
-            "request_example": "username=usuario&password=clave",
-            "response": {
-                "status": 200,
-                "content_type": "application/json",
-                "body": {
-                    "access_token": "eyJ...",
-                    "refresh_token": "eyJ...",
-                    "expires_in": 1800,
-                    "refresh_expires_in": 2592000,
-                    "token_type": "bearer",
-                    "username": "usuario",
-                    "email": "usuario@example.com",
-                    "correlativo": "12345",
-                    "auth_method": "password",
-                    "datos_usuario": {}
-                }
-            }
-        },
-        {
-            "name": "Renovar tokens",
-            "method": "POST",
-            "path": "/api/v1/auth/token/refresh",
-            "authentication_required": false,
-            "content_type": "application/json",
-            "request": {
-                "refresh_token": "eyJ..."
+    "/api/v1/recognize/{department_id}/search/liveness": {
+      "post": {
+        "tags": [
+          "Reconocimiento Facial",
+          "Reconocimiento Facial"
+        ],
+        "summary": "Recognize In Department With Liveness",
+        "description": "Valida liveness y reconoce un rostro dentro de un departamento.",
+        "operationId": "recognize_in_department_with_liveness_api_v1_recognize__department_id__search_liveness_post",
+        "security": [
+          {
+            "OAuth2PasswordBearer": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "department_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "description": "Código de departamento (CODDEPA)",
+              "title": "Department Id"
             },
-            "response": {
-                "status": 200,
-                "content_type": "application/json",
-                "body": {
-                    "access_token": "eyJ...",
-                    "refresh_token": "eyJ...",
-                    "expires_in": 1800,
-                    "refresh_expires_in": 2592000,
-                    "token_type": "bearer",
-                    "username": "usuario",
-                    "email": "usuario@example.com",
-                    "correlativo": "12345",
-                    "auth_method": "password",
-                    "datos_usuario": {}
-                }
-            },
-            "notes": [
-                "El refresh_token anterior queda invalidado después de una renovación exitosa.",
-                "Debe guardarse el nuevo refresh_token devuelto por la API."
-            ]
-        },
-        {
-            "name": "Cerrar sesión",
-            "method": "POST",
-            "path": "/api/v1/auth/logout",
-            "authentication_required": false,
-            "content_type": "application/json",
-            "request": {
-                "refresh_token": "eyJ..."
-            },
-            "response": {
-                "status": 200,
-                "content_type": "application/json",
-                "body": {
-                    "message": "Sesión cerrada correctamente"
-                }
+            "description": "Código de departamento (CODDEPA)"
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/LivenessRequest"
+              }
             }
+          }
         },
-        {
-            "name": "Obtener usuario autenticado",
-            "method": "GET",
-            "path": "/api/v1/auth/users/me",
-            "authentication_required": true,
-            "parameters": [],
-            "request": null,
-            "response": {
-                "status": 200,
-                "content_type": "application/json",
-                "body": {
-                    "message": "Acceso concedido",
-                    "user": {
-                        "username": "usuario",
-                        "email": "usuario@example.com",
-                        "exp": 1762345600,
-                        "token_type": "access"
-                    }
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/RecognizedUserResponse"
                 }
+              }
             }
-        },
-        {
-            "name": "Información de colaborador administrativo",
-            "method": "GET",
-            "path": "/api/v1/people/info_admin",
-            "authentication_required": true,
-            "parameters": [
-                {
-                    "name": "correlativo",
-                    "location": "query",
-                    "type": "string",
-                    "required": true
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
                 }
-            ],
-            "request": null,
-            "response": {
-                "status": 200,
-                "content_type": "application/json",
-                "type": "array|object",
-                "body": "Respuesta de DBAFISICC.PKG_PEOPLE.DATOSNOPERSONALTB"
+              }
             }
-        },
-        {
-            "name": "Información de docente",
-            "method": "GET",
-            "path": "/api/v1/people/info_doc",
-            "authentication_required": true,
-            "parameters": [
-                {
-                    "name": "correlativo",
-                    "location": "query",
-                    "type": "string",
-                    "required": true
-                }
-            ],
-            "request": null,
-            "response": {
-                "status": 200,
-                "content_type": "application/json",
-                "type": "array|object",
-                "body": "Respuesta de DBAFISICC.PKG_PEOPLE.DATOSNOPERSONALTB"
-            }
-        },
-        {
-            "name": "Crear sesión protegida de Face Liveness",
-            "method": "POST",
-            "path": "/api/v1/recognize/liveness/session",
-            "authentication_required": true,
-            "content_type": "application/json",
-            "request": {
-                "flow": "recognize"
-            },
-            "parameters": [],
-            "response": {
-                "status": 200,
-                "content_type": "application/json",
-                "body": {
-                    "session_id": "liveness-session-id",
-                    "region": "us-east-1",
-                    "identity_pool_id": "us-east-1:xxxxxxxx-xxxx-xxxx-xxxx-xxxxxxxxxxxx"
-                }
-            },
-            "notes": [
-                "Solo acepta los flujos recognize, attendance_admin y attendance_teacher.",
-                "El cliente debe usar session_id, region e identity_pool_id con Amazon Amplify Face Liveness.",
-                "identity_pool_id es un identificador público de Cognito para obtener credenciales temporales; no es una clave AWS."
-            ]
-        },
-        {
-            "name": "Crear sesión pública de Face Liveness para login",
-            "method": "POST",
-            "path": "/api/v1/auth/facial/liveness/session",
-            "authentication_required": false,
-            "content_type": "application/json",
-            "request": null,
-            "response": {
-                "status": 200,
-                "content_type": "application/json",
-                "type": "LivenessSessionResponse",
-                "body": {
-                    "session_id": "liveness-session-id",
-                    "region": "us-east-1",
-                    "identity_pool_id": "us-east-1:xxxxxxxx-xxxx-xxxx-xxxx-xxxxxxxxxxxx"
-                }
-            }
-        },
-        {
-            "name": "Login facial con Face Liveness",
-            "method": "POST",
-            "path": "/api/v1/auth/facial/liveness",
-            "authentication_required": false,
-            "content_type": "application/json",
-            "request": {
-                "session_id": "liveness-session-id"
-            },
-            "response": {
-                "status": 200,
-                "content_type": "application/json",
-                "type": "TokenResponse",
-                "body": {
-                    "access_token": "eyJ...",
-                    "refresh_token": "eyJ...",
-                    "expires_in": 1800,
-                    "refresh_expires_in": 2592000,
-                    "token_type": "bearer",
-                    "username": "usuario",
-                    "email": "usuario@example.com",
-                    "correlativo": "12345",
-                    "auth_method": "facial_liveness",
-                    "datos_usuario": {}
-                },
-                "failure_body": {
-                    "success": false,
-                    "is_live": false,
-                    "liveness_score": 18.4,
-                    "spoof_detected": true,
-                    "access_token": null,
-                    "refresh_token": null,
-                    "message": "No se pudo verificar que exista una persona real frente a la cámara."
-                }
-            }
-        },
-        {
-            "name": "Reconocimiento global con Face Liveness",
-            "method": "POST",
-            "path": "/api/v1/recognize/search/liveness",
-            "authentication_required": true,
-            "content_type": "application/json",
-            "request": {
-                "session_id": "liveness-session-id"
-            },
-            "response": {
-                "status": 200,
-                "content_type": "application/json",
-                "type": "RecognizedUserResponse",
-                "body": {
-                    "Codpers": "9876",
-                    "Usuario": "jperez",
-                    "TipoUsuario": "Administrativo",
-                    "Correlativo": 12345,
-                    "Coddepa": "ADM",
-                    "Departamento": "Administración",
-                    "Usuarios": []
-                }
-            }
-        },
-        {
-            "name": "Reconocer rostro por departamento",
-            "method": "POST",
-            "path": "/api/v1/recognize",
-            "authentication_required": true,
-            "content_type": "multipart/form-data",
-            "parameters": [
-                {
-                    "name": "file",
-                    "location": "multipart",
-                    "type": "file",
-                    "required": true,
-                    "accepted_types": [
-                        "image/jpeg",
-                        "image/png"
-                    ]
-                },
-                {
-                    "name": "departamento",
-                    "location": "multipart",
-                    "type": "string",
-                    "required": true
-                }
-            ],
-            "response": {
-                "status": 200,
-                "content_type": "application/json",
-                "type": "RecognizeResponse",
-                "body": {
-                    "success": true,
-                    "departamento": "ADM",
-                    "correlativo": "12345",
-                    "datos_info": [],
-                    "similarity": 96.5,
-                    "face_id": "face-id",
-                    "confidence": 99.1,
-                    "message": null
-                }
-            }
-        },
-        {
-            "name": "Login facial",
-            "method": "POST",
-            "path": "/api/v1/auth/facial",
-            "authentication_required": false,
-            "content_type": "multipart/form-data",
-            "parameters": [
-                {
-                    "name": "file",
-                    "location": "multipart",
-                    "type": "file",
-                    "required": true,
-                    "accepted_types": [
-                        "image/jpeg",
-                        "image/png"
-                    ]
-                }
-            ],
-            "response": {
-                "status": 200,
-                "content_type": "application/json",
-                "type": "TokenResponse"
-            }
-        },
-        {
-            "name": "Sincronizar departamento",
-            "method": "POST",
-            "path": "/api/v1/sync/departamento/{coddepa}/",
-            "authentication_required": true,
-            "parameters": [
-                {
-                    "name": "coddepa",
-                    "location": "path",
-                    "type": "string",
-                    "required": true
-                }
-            ],
-            "request": null,
-            "response": {
-                "status": 200,
-                "content_type": "application/json",
-                "type": "object|array",
-                "body": "Resultado de la sincronización del departamento"
-            }
-        },
-        {
-            "name": "Estado del departamento",
-            "method": "POST",
-            "path": "/api/v1/sync/departamento/{coddepa}/status/",
-            "authentication_required": true,
-            "parameters": [
-                {
-                    "name": "coddepa",
-                    "location": "path",
-                    "type": "string",
-                    "required": true
-                }
-            ],
-            "request": null,
-            "response": {
-                "status": 200,
-                "content_type": "application/json",
-                "body": {
-                    "Coleccion": "depto_adm",
-                    "Cantidad Rostros": 10,
-                    "Creado": "2026-01-01 12:00:00"
-                },
-                "not_found_body": {
-                    "collection_id": "depto_adm",
-                    "face_count": 0,
-                    "exists": false
-                }
-            }
-        },
-        {
-            "name": "Listar departamentos",
-            "method": "GET",
-            "path": "/api/v1/sync/departamentos",
-            "authentication_required": true,
-            "parameters": [],
-            "request": null,
-            "response": {
-                "status": 200,
-                "content_type": "application/json",
-                "type": "array",
-                "body": "Lista de departamentos obtenida desde Oracle"
-            }
+          }
         }
-    ]
+      }
+    },
+    "/api/v1/recognize/search/liveness": {
+      "post": {
+        "tags": [
+          "Reconocimiento Facial",
+          "Reconocimiento Facial"
+        ],
+        "summary": "Recognize Globally With Liveness",
+        "description": "Valida liveness y reconoce un rostro en todos los departamentos.",
+        "operationId": "recognize_globally_with_liveness_api_v1_recognize_search_liveness_post",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/LivenessRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/RecognizedUserResponse"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "OAuth2PasswordBearer": []
+          }
+        ]
+      }
+    },
+    "/api/v1/recognize/{department_id}/search": {
+      "post": {
+        "tags": [
+          "Reconocimiento Facial",
+          "Reconocimiento Facial"
+        ],
+        "summary": "Recognize In Department",
+        "description": "Reconoce un rostro en un departamento y devuelve sus datos completos.",
+        "operationId": "recognize_in_department_api_v1_recognize__department_id__search_post",
+        "security": [
+          {
+            "OAuth2PasswordBearer": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "department_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "description": "Código de departamento (CODDEPA)",
+              "title": "Department Id"
+            },
+            "description": "Código de departamento (CODDEPA)"
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "multipart/form-data": {
+              "schema": {
+                "$ref": "#/components/schemas/Body_recognize_in_department_api_v1_recognize__department_id__search_post"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/RecognizedUserResponse"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/recognize/search": {
+      "post": {
+        "tags": [
+          "Reconocimiento Facial",
+          "Reconocimiento Facial"
+        ],
+        "summary": "Search Face Global",
+        "description": "Busca un rostro en todas las colecciones y devuelve sus datos asociados.",
+        "operationId": "search_face_global_api_v1_recognize_search_post",
+        "requestBody": {
+          "content": {
+            "multipart/form-data": {
+              "schema": {
+                "$ref": "#/components/schemas/Body_search_face_global_api_v1_recognize_search_post"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/RecognizedUserResponse"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "OAuth2PasswordBearer": []
+          }
+        ]
+      }
+    },
+    "/api/v1/sync/departamento/{coddepa}/": {
+      "post": {
+        "tags": [
+          "Sincronización",
+          "Sincronización"
+        ],
+        "summary": "Sync Departamento",
+        "description": "Sincroniza un departamento.",
+        "operationId": "sync_departamento_api_v1_sync_departamento__coddepa___post",
+        "security": [
+          {
+            "OAuth2PasswordBearer": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "coddepa",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "title": "Coddepa"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      },
+      "delete": {
+        "tags": [
+          "Sincronización",
+          "Sincronización"
+        ],
+        "summary": "Eliminar Coleccion Departamento",
+        "description": "Elimina la colección de Rekognition de un departamento.",
+        "operationId": "eliminar_coleccion_departamento_api_v1_sync_departamento__coddepa___delete",
+        "security": [
+          {
+            "OAuth2PasswordBearer": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "coddepa",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "title": "Coddepa"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/sync/departamento/{coddepa}/status/": {
+      "post": {
+        "tags": [
+          "Sincronización",
+          "Sincronización"
+        ],
+        "summary": "Status Departamento",
+        "description": "Verifica si la collection existe y cuántas caras tiene.",
+        "operationId": "status_departamento_api_v1_sync_departamento__coddepa__status__post",
+        "security": [
+          {
+            "OAuth2PasswordBearer": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "coddepa",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "title": "Coddepa"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/sync/departamentos": {
+      "get": {
+        "tags": [
+          "Sincronización",
+          "Sincronización"
+        ],
+        "summary": "Get Departamentos",
+        "description": "Obtiene la lista de departamentos de Oracle",
+        "operationId": "get_departamentos_api_v1_sync_departamentos_get",
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "OAuth2PasswordBearer": []
+          }
+        ]
+      }
+    },
+    "/api/v1/people/asistencia/administrative": {
+      "post": {
+        "tags": [
+          "Colaboradores, Docentes",
+          "Colaboradores, Docentes"
+        ],
+        "summary": "Marcar asistencia administrativa",
+        "description": "Reconoce el rostro dentro del departamento indicado y registra la entrada o salida de un usuario administrativo.",
+        "operationId": "mark_administrative_attendance_api_v1_people_asistencia_administrative_post",
+        "requestBody": {
+          "content": {
+            "multipart/form-data": {
+              "schema": {
+                "$ref": "#/components/schemas/Body_mark_administrative_attendance_api_v1_people_asistencia_administrative_post"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/AttendanceResponse"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "OAuth2PasswordBearer": []
+          }
+        ]
+      }
+    },
+    "/api/v1/people/asistencia/administrative/liveness": {
+      "post": {
+        "tags": [
+          "Colaboradores, Docentes",
+          "Colaboradores, Docentes"
+        ],
+        "summary": "Marcar asistencia administrativa con prueba de vida",
+        "description": "Valida la prueba de vida de Amazon, reconoce al usuario administrativo en el departamento indicado y registra su entrada o salida.",
+        "operationId": "mark_administrative_attendance_liveness_api_v1_people_asistencia_administrative_liveness_post",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/AdministrativeLivenessRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/AdministrativeAttendanceResponse"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "OAuth2PasswordBearer": []
+          }
+        ]
+      }
+    },
+    "/api/v1/people/asistencia/teacher": {
+      "post": {
+        "tags": [
+          "Colaboradores, Docentes",
+          "Colaboradores, Docentes"
+        ],
+        "summary": "Marcar asistencia de docente o tutor",
+        "description": "Reconoce el rostro en todas las colecciones, valida que sea docente o tutor y registra la entrada o salida en el laboratorio indicado.",
+        "operationId": "mark_teacher_attendance_api_v1_people_asistencia_teacher_post",
+        "requestBody": {
+          "content": {
+            "multipart/form-data": {
+              "schema": {
+                "$ref": "#/components/schemas/Body_mark_teacher_attendance_api_v1_people_asistencia_teacher_post"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/AttendanceResponse"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "OAuth2PasswordBearer": []
+          }
+        ]
+      }
+    },
+    "/api/v1/people/asistencia/teacher/liveness": {
+      "post": {
+        "tags": [
+          "Colaboradores, Docentes",
+          "Colaboradores, Docentes"
+        ],
+        "summary": "Marcar asistencia de docente o tutor con prueba de vida",
+        "description": "Valida la prueba de vida de Amazon, reconoce al docente o tutor en todas las colecciones y registra su entrada o salida en el laboratorio.",
+        "operationId": "mark_teacher_attendance_liveness_api_v1_people_asistencia_teacher_liveness_post",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/TeacherLivenessRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/AttendanceResponse"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "OAuth2PasswordBearer": []
+          }
+        ]
+      }
+    },
+    "/api/v1/people/laboratorios": {
+      "get": {
+        "tags": [
+          "Colaboradores, Docentes",
+          "Colaboradores, Docentes"
+        ],
+        "summary": "Listar laboratorios y salones autorizados",
+        "description": "Devuelve los laboratorios y salones de estudio a los que tiene acceso el usuario autenticado.",
+        "operationId": "get_laboratorios_api_v1_people_laboratorios_get",
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "OAuth2PasswordBearer": []
+          }
+        ]
+      }
+    },
+    "/api/v1/people/es_administrativo": {
+      "get": {
+        "tags": [
+          "Colaboradores, Docentes",
+          "Colaboradores, Docentes"
+        ],
+        "summary": "Verificar pertenencia a Informática o Prestaciones",
+        "description": "Indica si el usuario pertenece a Informática o Prestaciones.",
+        "operationId": "belongs_to_allowed_department_api_v1_people_es_administrativo_get",
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "OAuth2PasswordBearer": []
+          }
+        ]
+      }
+    },
+    "/api/v1/people/info_admin": {
+      "get": {
+        "tags": [
+          "Colaboradores, Docentes",
+          "Colaboradores, Docentes"
+        ],
+        "summary": "Get People",
+        "operationId": "get_people_api_v1_people_info_admin_get",
+        "security": [
+          {
+            "OAuth2PasswordBearer": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "correlativo",
+            "in": "query",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "title": "Correlativo"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/people/info_doc": {
+      "get": {
+        "tags": [
+          "Colaboradores, Docentes",
+          "Colaboradores, Docentes"
+        ],
+        "summary": "Get Doc",
+        "operationId": "get_doc_api_v1_people_info_doc_get",
+        "security": [
+          {
+            "OAuth2PasswordBearer": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "correlativo",
+            "in": "query",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "title": "Correlativo"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/people/foto/{correlativo}": {
+      "get": {
+        "tags": [
+          "Colaboradores, Docentes",
+          "Colaboradores, Docentes"
+        ],
+        "summary": "Obtener foto como bytes",
+        "description": "Devuelve la foto LONG RAW asociada al correlativo.",
+        "operationId": "get_photo_bytes_api_v1_people_foto__correlativo__get",
+        "security": [
+          {
+            "OAuth2PasswordBearer": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "correlativo",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "integer",
+              "title": "Correlativo"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response"
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/people/fotoB64/{correlativo}": {
+      "get": {
+        "tags": [
+          "Colaboradores, Docentes",
+          "Colaboradores, Docentes"
+        ],
+        "summary": "Obtener foto como base64",
+        "description": "Devuelve la foto LONG RAW asociada al correlativo en base64.",
+        "operationId": "get_photo_base64_api_v1_people_fotoB64__correlativo__get",
+        "security": [
+          {
+            "OAuth2PasswordBearer": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "correlativo",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "integer",
+              "title": "Correlativo"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PhotoBase64Response"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    }
+  },
+  "components": {
+    "schemas": {
+      "AdministrativeAttendanceResponse": {
+        "properties": {
+          "marcado": {
+            "type": "boolean",
+            "title": "Marcado"
+          },
+          "abrir_puerta": {
+            "type": "boolean",
+            "title": "Abrir Puerta"
+          },
+          "codpers": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Codpers"
+          },
+          "tipo_usuario": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Tipo Usuario"
+          },
+          "departamento": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Departamento"
+          },
+          "laboratorio": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Laboratorio"
+          },
+          "retorno_funcion": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Retorno Funcion"
+          },
+          "mensaje": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Mensaje"
+          },
+          "psqlcode": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Psqlcode"
+          },
+          "Codpers": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Codpers"
+          },
+          "Usuario": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Usuario"
+          },
+          "Gracad": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Gracad"
+          },
+          "Nombres": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Nombres"
+          },
+          "Apellidos": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Apellidos"
+          },
+          "Email": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Email"
+          },
+          "Gmail": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Gmail"
+          },
+          "Gmail2": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Gmail2"
+          },
+          "Correlativo": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Correlativo"
+          },
+          "Coddepa": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Coddepa"
+          },
+          "Departamento": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Departamento"
+          },
+          "TipoUsuario": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Tipousuario"
+          },
+          "Nombrepila": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Nombrepila"
+          },
+          "Dpi": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Dpi"
+          },
+          "Carnet": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Carnet"
+          },
+          "Carnet1": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Carnet1"
+          },
+          "Carnet2": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Carnet2"
+          },
+          "Usuarios": {
+            "items": {
+              "$ref": "#/components/schemas/RecognizedUserAccount"
+            },
+            "type": "array",
+            "title": "Usuarios"
+          }
+        },
+        "type": "object",
+        "required": [
+          "marcado",
+          "abrir_puerta"
+        ],
+        "title": "AdministrativeAttendanceResponse",
+        "description": "Resultado del marcaje administrativo y datos del usuario reconocido."
+      },
+      "AdministrativeLivenessRequest": {
+        "properties": {
+          "session_id": {
+            "type": "string",
+            "title": "Session Id"
+          },
+          "departamento": {
+            "type": "string",
+            "title": "Departamento"
+          }
+        },
+        "type": "object",
+        "required": [
+          "session_id",
+          "departamento"
+        ],
+        "title": "AdministrativeLivenessRequest"
+      },
+      "AttendanceResponse": {
+        "properties": {
+          "marcado": {
+            "type": "boolean",
+            "title": "Marcado"
+          },
+          "abrir_puerta": {
+            "type": "boolean",
+            "title": "Abrir Puerta"
+          },
+          "codpers": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Codpers"
+          },
+          "tipo_usuario": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Tipo Usuario"
+          },
+          "departamento": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Departamento"
+          },
+          "laboratorio": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Laboratorio"
+          },
+          "retorno_funcion": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Retorno Funcion"
+          },
+          "mensaje": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Mensaje"
+          },
+          "psqlcode": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Psqlcode"
+          }
+        },
+        "type": "object",
+        "required": [
+          "marcado",
+          "abrir_puerta"
+        ],
+        "title": "AttendanceResponse"
+      },
+      "Body_facial_auth_api_v1_auth_facial_post": {
+        "properties": {
+          "file": {
+            "type": "string",
+            "contentMediaType": "application/octet-stream",
+            "title": "File",
+            "description": "Imagen JPG/PNG"
+          }
+        },
+        "type": "object",
+        "required": [
+          "file"
+        ],
+        "title": "Body_facial_auth_api_v1_auth_facial_post"
+      },
+      "Body_get_token_api_v1_auth_token_post": {
+        "properties": {
+          "grant_type": {
+            "anyOf": [
+              {
+                "type": "string",
+                "pattern": "^password$"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Grant Type"
+          },
+          "username": {
+            "type": "string",
+            "title": "Username"
+          },
+          "password": {
+            "type": "string",
+            "format": "password",
+            "title": "Password"
+          },
+          "scope": {
+            "type": "string",
+            "title": "Scope",
+            "default": ""
+          },
+          "client_id": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Client Id"
+          },
+          "client_secret": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "format": "password",
+            "title": "Client Secret"
+          }
+        },
+        "type": "object",
+        "required": [
+          "username",
+          "password"
+        ],
+        "title": "Body_get_token_api_v1_auth_token_post"
+      },
+      "Body_mark_administrative_attendance_api_v1_people_asistencia_administrative_post": {
+        "properties": {
+          "file": {
+            "type": "string",
+            "contentMediaType": "application/octet-stream",
+            "title": "File",
+            "description": "Imagen JPG/PNG"
+          },
+          "departamento": {
+            "type": "string",
+            "title": "Departamento",
+            "description": "Código de departamento"
+          }
+        },
+        "type": "object",
+        "required": [
+          "file",
+          "departamento"
+        ],
+        "title": "Body_mark_administrative_attendance_api_v1_people_asistencia_administrative_post"
+      },
+      "Body_mark_teacher_attendance_api_v1_people_asistencia_teacher_post": {
+        "properties": {
+          "file": {
+            "type": "string",
+            "contentMediaType": "application/octet-stream",
+            "title": "File",
+            "description": "Imagen JPG/PNG"
+          },
+          "laboratorio": {
+            "type": "string",
+            "title": "Laboratorio",
+            "description": "Código del laboratorio o salón"
+          }
+        },
+        "type": "object",
+        "required": [
+          "file",
+          "laboratorio"
+        ],
+        "title": "Body_mark_teacher_attendance_api_v1_people_asistencia_teacher_post"
+      },
+      "Body_recognize_in_department_api_v1_recognize__department_id__search_post": {
+        "properties": {
+          "file": {
+            "type": "string",
+            "contentMediaType": "application/octet-stream",
+            "title": "File",
+            "description": "Imagen JPG/PNG"
+          }
+        },
+        "type": "object",
+        "required": [
+          "file"
+        ],
+        "title": "Body_recognize_in_department_api_v1_recognize__department_id__search_post"
+      },
+      "Body_search_face_global_api_v1_recognize_search_post": {
+        "properties": {
+          "file": {
+            "type": "string",
+            "contentMediaType": "application/octet-stream",
+            "title": "File",
+            "description": "Imagen JPG/PNG"
+          }
+        },
+        "type": "object",
+        "required": [
+          "file"
+        ],
+        "title": "Body_search_face_global_api_v1_recognize_search_post"
+      },
+      "HTTPValidationError": {
+        "properties": {
+          "detail": {
+            "items": {
+              "$ref": "#/components/schemas/ValidationError"
+            },
+            "type": "array",
+            "title": "Detail"
+          }
+        },
+        "type": "object",
+        "title": "HTTPValidationError"
+      },
+      "LivenessLoginResponse": {
+        "properties": {
+          "success": {
+            "type": "boolean",
+            "title": "Success"
+          },
+          "is_live": {
+            "type": "boolean",
+            "title": "Is Live"
+          },
+          "liveness_score": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Liveness Score"
+          },
+          "spoof_detected": {
+            "type": "boolean",
+            "title": "Spoof Detected",
+            "default": false
+          },
+          "access_token": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Access Token"
+          },
+          "refresh_token": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Refresh Token"
+          },
+          "expires_in": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Expires In"
+          },
+          "refresh_expires_in": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Refresh Expires In"
+          },
+          "token_type": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Token Type"
+          },
+          "username": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Username"
+          },
+          "email": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Email"
+          },
+          "correlativo": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Correlativo"
+          },
+          "coddepa": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Coddepa"
+          },
+          "auth_method": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Auth Method"
+          },
+          "datos_usuario": {
+            "anyOf": [
+              {
+                "additionalProperties": true,
+                "type": "object"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Datos Usuario"
+          },
+          "message": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Message"
+          }
+        },
+        "type": "object",
+        "required": [
+          "success",
+          "is_live"
+        ],
+        "title": "LivenessLoginResponse"
+      },
+      "LivenessRequest": {
+        "properties": {
+          "session_id": {
+            "type": "string",
+            "title": "Session Id"
+          }
+        },
+        "type": "object",
+        "required": [
+          "session_id"
+        ],
+        "title": "LivenessRequest"
+      },
+      "LivenessSessionResponse": {
+        "properties": {
+          "session_id": {
+            "type": "string",
+            "title": "Session Id"
+          },
+          "region": {
+            "type": "string",
+            "title": "Region"
+          },
+          "identity_pool_id": {
+            "type": "string",
+            "title": "Identity Pool Id"
+          }
+        },
+        "type": "object",
+        "required": [
+          "session_id",
+          "region",
+          "identity_pool_id"
+        ],
+        "title": "LivenessSessionResponse"
+      },
+      "PhotoBase64Response": {
+        "properties": {
+          "correlativo": {
+            "type": "integer",
+            "title": "Correlativo"
+          },
+          "foto_base64": {
+            "type": "string",
+            "title": "Foto Base64"
+          }
+        },
+        "type": "object",
+        "required": [
+          "correlativo",
+          "foto_base64"
+        ],
+        "title": "PhotoBase64Response"
+      },
+      "ProtectedLivenessSessionRequest": {
+        "properties": {
+          "flow": {
+            "type": "string",
+            "enum": [
+              "recognize",
+              "attendance_admin",
+              "attendance_teacher"
+            ],
+            "title": "Flow"
+          }
+        },
+        "type": "object",
+        "required": [
+          "flow"
+        ],
+        "title": "ProtectedLivenessSessionRequest"
+      },
+      "RecognizedUserAccount": {
+        "properties": {
+          "Tipo": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Tipo"
+          },
+          "TipoUsuario": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Tipousuario"
+          },
+          "Usuario": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Usuario"
+          },
+          "Email": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Email"
+          },
+          "Gmail": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Gmail"
+          },
+          "Gmail2": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Gmail2"
+          }
+        },
+        "type": "object",
+        "title": "RecognizedUserAccount"
+      },
+      "RecognizedUserResponse": {
+        "properties": {
+          "Codpers": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Codpers"
+          },
+          "Usuario": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Usuario"
+          },
+          "Gracad": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Gracad"
+          },
+          "Nombres": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Nombres"
+          },
+          "Apellidos": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Apellidos"
+          },
+          "Email": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Email"
+          },
+          "Gmail": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Gmail"
+          },
+          "Gmail2": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Gmail2"
+          },
+          "Correlativo": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Correlativo"
+          },
+          "Coddepa": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Coddepa"
+          },
+          "Departamento": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Departamento"
+          },
+          "TipoUsuario": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Tipousuario"
+          },
+          "Nombrepila": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Nombrepila"
+          },
+          "Dpi": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Dpi"
+          },
+          "Carnet": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Carnet"
+          },
+          "Carnet1": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Carnet1"
+          },
+          "Carnet2": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Carnet2"
+          },
+          "Usuarios": {
+            "items": {
+              "$ref": "#/components/schemas/RecognizedUserAccount"
+            },
+            "type": "array",
+            "title": "Usuarios"
+          }
+        },
+        "type": "object",
+        "title": "RecognizedUserResponse",
+        "description": "Datos completos del usuario asociado al rostro reconocido."
+      },
+      "RefreshTokenRequest": {
+        "properties": {
+          "refresh_token": {
+            "type": "string",
+            "title": "Refresh Token"
+          }
+        },
+        "type": "object",
+        "required": [
+          "refresh_token"
+        ],
+        "title": "RefreshTokenRequest"
+      },
+      "SocialLoginRequest": {
+        "properties": {
+          "id_token": {
+            "type": "string",
+            "title": "Id Token"
+          }
+        },
+        "type": "object",
+        "required": [
+          "id_token"
+        ],
+        "title": "SocialLoginRequest"
+      },
+      "TeacherLivenessRequest": {
+        "properties": {
+          "session_id": {
+            "type": "string",
+            "title": "Session Id"
+          },
+          "laboratorio": {
+            "type": "string",
+            "title": "Laboratorio"
+          }
+        },
+        "type": "object",
+        "required": [
+          "session_id",
+          "laboratorio"
+        ],
+        "title": "TeacherLivenessRequest"
+      },
+      "TokenMeResponse": {
+        "properties": {
+          "username": {
+            "type": "string",
+            "title": "Username"
+          },
+          "email": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Email"
+          },
+          "correlativo": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Correlativo"
+          },
+          "coddepa": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Coddepa"
+          },
+          "departamento": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Departamento"
+          },
+          "auth_method": {
+            "type": "string",
+            "title": "Auth Method"
+          },
+          "exp": {
+            "type": "integer",
+            "title": "Exp"
+          },
+          "token_type": {
+            "type": "string",
+            "title": "Token Type"
+          }
+        },
+        "type": "object",
+        "required": [
+          "username",
+          "auth_method",
+          "exp",
+          "token_type"
+        ],
+        "title": "TokenMeResponse"
+      },
+      "TokenResponse": {
+        "properties": {
+          "access_token": {
+            "type": "string",
+            "title": "Access Token"
+          },
+          "refresh_token": {
+            "type": "string",
+            "title": "Refresh Token"
+          },
+          "expires_in": {
+            "type": "integer",
+            "title": "Expires In"
+          },
+          "refresh_expires_in": {
+            "type": "integer",
+            "title": "Refresh Expires In"
+          },
+          "username": {
+            "type": "string",
+            "title": "Username"
+          },
+          "email": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Email"
+          },
+          "token_type": {
+            "type": "string",
+            "title": "Token Type",
+            "default": "bearer"
+          },
+          "correlativo": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Correlativo"
+          },
+          "coddepa": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Coddepa"
+          },
+          "auth_method": {
+            "type": "string",
+            "title": "Auth Method"
+          },
+          "datos_usuario": {
+            "anyOf": [
+              {
+                "additionalProperties": true,
+                "type": "object"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Datos Usuario"
+          }
+        },
+        "type": "object",
+        "required": [
+          "access_token",
+          "refresh_token",
+          "expires_in",
+          "refresh_expires_in",
+          "username",
+          "auth_method"
+        ],
+        "title": "TokenResponse"
+      },
+      "ValidationError": {
+        "properties": {
+          "loc": {
+            "items": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "integer"
+                }
+              ]
+            },
+            "type": "array",
+            "title": "Location"
+          },
+          "msg": {
+            "type": "string",
+            "title": "Message"
+          },
+          "type": {
+            "type": "string",
+            "title": "Error Type"
+          },
+          "input": {
+            "title": "Input"
+          },
+          "ctx": {
+            "type": "object",
+            "title": "Context"
+          }
+        },
+        "type": "object",
+        "required": [
+          "loc",
+          "msg",
+          "type"
+        ],
+        "title": "ValidationError"
+      }
+    },
+    "securitySchemes": {
+      "OAuth2PasswordBearer": {
+        "type": "oauth2",
+        "flows": {
+          "password": {
+            "scopes": {
+
+            },
+            "tokenUrl": "/api/v1/auth/token"
+          }
+        }
+      }
+    }
+  }
 }
