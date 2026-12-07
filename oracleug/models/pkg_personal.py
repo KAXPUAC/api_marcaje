@@ -1,13 +1,13 @@
 from oracleug.ora_db import Oradb, ODBType, ODBDirection, ODBFunctionType
 from oracleug.utils.params import params
 
-db = Oradb()
 types = ODBType()
 direct = ODBDirection()
 
 
 class PkgPersonal:
     def __init__(self, usuario: str = "API", aplicacion: str = "API", ip: str = "0.0.0.0"):
+        self.__con = Oradb()
         self.__usuario = usuario
         self.__aplicacion = aplicacion
         self.__ip = ip
@@ -24,7 +24,7 @@ class PkgPersonal:
             self.__sqlcode
         ]
         nombre_procedure = "DBAFISICC.PKG_PERSONAL.INGRESO_PERSONAL"
-        return db.execute_function(nombre_procedure, parametros, type_function=ODBFunctionType.STRING)
+        return self.__con.execute_function(nombre_procedure, parametros, type_function=ODBFunctionType.STRING)
 
     def ingreso_docente(self, pcodpers: str, maquina: str, lab: str):
         parametros = [
@@ -34,4 +34,4 @@ class PkgPersonal:
             params('PUSUARIO', self.__usuario, types.VARCHAR2, direct.IN),
         ]
         nombre_procedure = "DBAFISICC.PKG_PERSONAL.INGRESO_DOCENTE"
-        return db.execute_function(nombre_procedure, parametros, type_function=ODBFunctionType.STRING)
+        return self.__con.execute_function(nombre_procedure, parametros, type_function=ODBFunctionType.STRING)

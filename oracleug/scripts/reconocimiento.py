@@ -1,6 +1,6 @@
 from typing import Optional
 
-from oracleug.ora_db import ODBType, Oradb
+from oracleug.ora_db import ODBType, Oradb, is_oracle_error
 
 
 class Reconocimiento:
@@ -57,9 +57,10 @@ class Reconocimiento:
             params=parametros,
         )
 
+        if is_oracle_error(resultado):
+            raise RuntimeError("Error consultando los datos del usuario")
+
         if isinstance(resultado, dict):
-            if any(str(key).upper() == "OOPS" for key in resultado):
-                raise RuntimeError("Error consultando los datos del usuario")
             filas = [resultado]
         elif isinstance(resultado, list):
             filas = resultado

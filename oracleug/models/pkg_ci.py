@@ -29,3 +29,11 @@ class PkgCi:
         nombre_procedure = "DBAFISICC.PKG_CI.AUTENTICAR"
         return self.__con.execute_function(function_name=nombre_procedure, params=parametros,
                                            type_function=self.__function.NUMBER)
+
+    def correlativo(self, id_empleado: str):
+        parametros = [
+            params("PIDEMPLEADO", id_empleado, self.__types.VARCHAR2, self.__direct.IN),
+        ]
+        name_function = "DBAFISICC.PKG_CI.CORRELATIVO"
+        return self.__con.execute_function(function_name=name_function, params=parametros,
+                                           type_function=self.__function.NUMBER)

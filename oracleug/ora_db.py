@@ -55,7 +55,7 @@ _STRING_FN = {
 _NUMBER_FN = {
     "cursor_type": oracledb.NUMBER,
     "retval_key": "RETORNO_FUNCION",
-    "default_retval": [],
+    "default_retval": None,
     "process_result": False,
 }
 
@@ -80,6 +80,13 @@ ORACLE_TYPE_MAP = {
 }
 
 
+def is_oracle_error(result: Any) -> bool:
+    """Indica si una respuesta de Oracle corresponde a un error controlado (OOPS)."""
+    return isinstance(result, dict) and any(
+        str(key).upper() == "OOPS" for key in result
+    )
+
+
 class Oradb:
     """
     Clase que proporciona métodos para conectar y administrar una conexión a una base de datos Oracle.
@@ -102,12 +109,12 @@ class Oradb:
         self.transaction = False
 
     def convert_camel_case(self, texto: str) -> str:
-        """Convierte una cadena en formato snake_case a camelCase."""
+        """Convierte una cadena en formato SNAKE_CASE a Nombre_Funcion."""
         palabras = texto.split("_")
         return "_".join(palabra.capitalize() for palabra in palabras)
 
     def normalize_oracle_response(self, value: Any) -> Any:
-        """Normaliza recursivamente las llaves provenientes de Oracle."""
+        """Normaliza recursivamente las llaves internas de registros provenientes de Oracle."""
         if isinstance(value, dict):
             return {
                 self.convert_camel_case(str(key)) if isinstance(key, str) else key:
@@ -120,19 +127,9 @@ class Oradb:
             return tuple(self.normalize_oracle_response(item) for item in value)
         return value
 
-    def process_sys_refcursor(self, sys_refcursor):
+    def process_sys_refcursor(self, sys_refcursor) -> List[dict]:
         """Procesa un objeto SYS_REFCURSOR y devuelve una lista de diccionarios."""
-        header = [self.convert_camel_case(col[0]) for col in sys_refcursor.description]
-        cursor_results = []
-        for row in sys_refcursor:
-            row_dict = {}
-            for i, col_name in enumerate(header):
-                col_value = row[i]
-                if isinstance(col_value, oracledb.LOB):
-                    col_value = col_value.read()
-                row_dict[col_name] = col_value
-            cursor_results.append(row_dict)
-        return self.normalize_oracle_response(cursor_results)
+        return self._read_rows(sys_refcursor)
 
     @staticmethod
     def _convert_value(value):
@@ -144,7 +141,9 @@ class Oradb:
         return value
 
     def _read_rows(self, cursor) -> List[dict]:
-        """Lee las filas de un cursor y las devuelve como lista de diccionarios."""
+        """Lee las filas de un cursor y normaliza sus llaves a formato Nombre_Funcion."""
+        if cursor is None or not cursor.description:
+            return []
         header = [self.convert_camel_case(col[0]) for col in cursor.description]
         rows = [
             {header[i]: self._convert_value(row[i]) for i in range(len(header))}
@@ -157,12 +156,22 @@ class Oradb:
         if cursor_var is None:
             return []
         value = cursor_var.getvalue()
-        if value is None:
-            return []
-        header = [self.convert_camel_case(col[0]) for col in value.description]
-        return self.normalize_oracle_response(
-            [dict(zip(header, row)) for row in value.fetchall()]
-        )
+        return self._read_rows(value)
+
+    def _extract_out_params(self, params: List[dict], ora_param: dict) -> dict:
+        """Extrae parámetros OUT/IN-OUT conservando las llaves externas en MAYÚSCULAS."""
+        result = {}
+        for param in params:
+            if param["direccion"] not in ("OUT", "IN/OUT"):
+                continue
+            key = f'out_{param["nombre"].lower()}'
+            out_name = str(param["nombre"]).upper()
+            ora_type = ORACLE_TYPE_MAP.get(param["tipo"], param["tipo"])
+            if ora_type == oracledb.DB_TYPE_CURSOR:
+                result[out_name] = self._process_cursor(ora_param.get(key))
+            elif key in ora_param:
+                result[out_name] = self._convert_value(ora_param[key].getvalue())
+        return result
 
     @staticmethod
     def _oracle_error(operation: str) -> dict:
@@ -334,17 +343,7 @@ class Oradb:
             with self.connection.cursor() as cursor:
                 send_param, ora_param = self._bind_params(cursor, params)
                 cursor.callproc(procedure_name, send_param)
-
-                result = {}
-                for param in params:
-                    key = f'out_{param["nombre"].lower()}'
-                    ora_type = ORACLE_TYPE_MAP.get(param["tipo"], param["tipo"])
-                    if ora_type == oracledb.DB_TYPE_CURSOR:
-                        result[param["nombre"]] = self._process_cursor(ora_param.get(key))
-                    elif param["direccion"] in ("OUT", "IN/OUT"):
-                        if key in ora_param:
-                            result[param["nombre"]] = ora_param[key].getvalue()
-                return self.normalize_oracle_response(result)
+                return self._extract_out_params(params, ora_param)
         except (oracledb.DatabaseError, oracledb.InterfaceError):
             if not self.transaction and self.connection is not None:
                 self.connection.rollback()
@@ -371,24 +370,20 @@ class Oradb:
                     name=function_name,
                     return_type=config["cursor_type"],
                     parameters=send_param)
-                result = {}
-                for param in params:
-                    key = f'out_{param["nombre"].lower()}'
-                    ora_type = ORACLE_TYPE_MAP.get(param["tipo"], param["tipo"])
-                    if ora_type == oracledb.DB_TYPE_CURSOR:
-                        result[param["nombre"]] = self._process_cursor(ora_param.get(key))
-                    elif param["direccion"] in ("OUT", "IN/OUT"):
-                        if key in ora_param:
-                            result[param["nombre"]] = ora_param[key].getvalue()
+                result = self._extract_out_params(params, ora_param)
 
                 if config["process_result"] and retval is not None:
                     cursor_results = self.process_sys_refcursor(retval)
                 else:
-                    cursor_results = config["default_retval"] if retval is None else retval
-                return self.normalize_oracle_response({
-                    config["retval_key"]: cursor_results,
+                    cursor_results = (
+                        config["default_retval"]
+                        if retval is None
+                        else self._convert_value(retval)
+                    )
+                return {
+                    config["retval_key"].upper(): cursor_results,
                     **result
-                })
+                }
         except (oracledb.DatabaseError, oracledb.InterfaceError):
             if not self.transaction and self.connection is not None:
                 self.connection.rollback()
@@ -408,13 +403,17 @@ class Oradb:
                 cursor.execute(query, send_params)
 
                 if cursor.description:
-                    return self.normalize_oracle_response(self._read_rows(cursor))
+                    return self._read_rows(cursor)
 
                 if dynamic_vars:
                     out_results = {}
                     for name, var in zip(dynamic_var_names, dynamic_vars):
-                        out_results[self.convert_camel_case(name)] = self._convert_value(var.getvalue())
-                    return self.normalize_oracle_response([out_results])
+                        raw_value = var.getvalue()
+                        if hasattr(raw_value, "description") and raw_value.description:
+                            out_results[str(name).upper()] = self._read_rows(raw_value)
+                        else:
+                            out_results[str(name).upper()] = self._convert_value(raw_value)
+                    return [out_results]
 
                 return None
         except (oracledb.DatabaseError, oracledb.InterfaceError):
@@ -438,7 +437,7 @@ class Oradb:
                 cursor.execute(query, send_params)
 
                 if cursor.description:
-                    return self.normalize_oracle_response(self._read_rows(cursor))
+                    return self._read_rows(cursor)
                 return None
         except (oracledb.DatabaseError, oracledb.InterfaceError):
             self.rollback_transaction()

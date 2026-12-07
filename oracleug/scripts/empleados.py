@@ -1,6 +1,6 @@
 import base64
 
-from oracleug.ora_db import ODBType, Oradb
+from oracleug.ora_db import ODBType, Oradb, is_oracle_error
 
 
 class Empleados:
@@ -127,6 +127,9 @@ class Empleados:
             query=self.__foto_por_correlativo,
             params=parametros,
         )
+
+        if is_oracle_error(resultado):
+            raise RuntimeError("Error consultando la foto del usuario")
 
         if not isinstance(resultado, list) or not resultado:
             return None
