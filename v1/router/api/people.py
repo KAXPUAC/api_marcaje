@@ -1,12 +1,13 @@
 from oracleug.models.pkg_laboratorio import PkgLaboratorio
 from oracleug.models.pkg_people import PkgPeople
 from oracleug.models.pkg_personal import PkgPersonal
+from oracleug.ora_db import is_oracle_error
 from oracleug.scripts.empleados import Empleados
 from services.auth_service import get_current_user
 from services.attendance_service import (
     build_attendance_response,
     get_user_type,
-    get_value,
+    require_codpers,
 )
 from services.recognition_service import find_user_data_by_image, get_liveness_image
 from schemas.people import (
@@ -48,11 +49,12 @@ def mark_administrative_attendance(
     try:
         usuario = find_user_data_by_image(image_bytes, departamento.strip())
         _, tipo_usuario = get_user_type(usuario, {1})
+        codpers = require_codpers(usuario)
         resultado = PkgPersonal(
             usuario=str(current_user.get("username", "API")).upper(),
             ip=request.state.client_ip,
         ).ingreso_personal(
-            pcodpers=str(get_value(usuario, "Codpers")),
+            pcodpers=codpers,
         )
         return build_attendance_response(
             resultado,
@@ -91,11 +93,12 @@ def mark_administrative_attendance_liveness(
         )
         usuario = find_user_data_by_image(image_bytes, data.departamento.strip())
         _, tipo_usuario = get_user_type(usuario, {1})
+        codpers = require_codpers(usuario)
         resultado = PkgPersonal(
             usuario=str(current_user.get("username", "API")).upper(),
             ip=request.state.client_ip,
         ).ingreso_personal(
-            pcodpers=str(get_value(usuario, "Codpers")),
+            pcodpers=codpers,
         )
         asistencia = build_attendance_response(
             resultado,
@@ -139,11 +142,12 @@ def mark_teacher_attendance(
     try:
         usuario = find_user_data_by_image(image_bytes)
         _, tipo_usuario = get_user_type(usuario, {2, 3})
+        codpers = require_codpers(usuario)
         resultado = PkgPersonal(
             usuario=str(current_user.get("username", "API")).upper(),
             ip=request.state.client_ip,
         ).ingreso_docente(
-            pcodpers=str(get_value(usuario, "Codpers")),
+            pcodpers=codpers,
             maquina="",
             lab=laboratorio,
         )
@@ -183,11 +187,12 @@ def mark_teacher_attendance_liveness(
         )
         usuario = find_user_data_by_image(image_bytes)
         _, tipo_usuario = get_user_type(usuario, {2, 3})
+        codpers = require_codpers(usuario)
         resultado = PkgPersonal(
             usuario=str(current_user.get("username", "API")).upper(),
             ip=request.state.client_ip,
         ).ingreso_docente(
-            pcodpers=str(get_value(usuario, "Codpers")),
+            pcodpers=codpers,
             maquina="",
             lab=data.laboratorio,
         )
@@ -216,17 +221,27 @@ def get_laboratorios(request: Request, current_user: dict = Depends(get_current_
     """Devuelve los laboratorios y salones permitidos para el usuario."""
     try:
         usuario = str(current_user.get("username", "")).upper()
-        resultado = PkgLaboratorio(usuario=usuario).laboratorio_pertenece(
+        resultado = PkgLaboratorio(
             usuario=usuario,
-            pip=request.state.client_ip,
-        )
+            ip=request.state.client_ip,
+        ).laboratorio_pertenece()
+        if is_oracle_error(resultado):
+            raise HTTPException(
+                status_code=500,
+                detail="Error obteniendo los laboratorios",
+            )
         if isinstance(resultado, dict):
-            for key, value in resultado.items():
-                if str(key).upper() == "RETVAL":
-                    return value
+            psqlcode = resultado.get("PSQLCODE")
+            if psqlcode is not None and str(psqlcode).strip() not in ("", "0"):
+                return []
+            retval = resultado.get("RETVAL")
+            if isinstance(retval, list):
+                return retval
         if isinstance(resultado, list):
             return resultado
         return []
+    except HTTPException:
+        raise
     except Exception as exc:
         logger.exception("Error obteniendo laboratorios del usuario")
         raise HTTPException(status_code=500, detail="Error obteniendo los laboratorios") from exc
@@ -247,19 +262,24 @@ def belongs_to_allowed_department(current_user: dict = Depends(get_current_user)
 
 
 @router.get("/info_admin")
-def get_people(request: Request, correlativo: str,
+def get_people(request: Request, correlativo: int,
                      current_user: dict = Depends(get_current_user)):
-    usuario = str(current_user['username']).upper()
     empleado = Empleados()
-    return empleado.get_usuario_por_correlativo(correlativo=int(correlativo))
+    resultado = empleado.get_usuario_por_correlativo(correlativo=correlativo)
+    if is_oracle_error(resultado):
+        raise HTTPException(status_code=500, detail="Error consultando la información del usuario")
+    return resultado
 
 
 @router.get("/info_doc")
-def get_doc(request: Request, correlativo: str,
+def get_doc(request: Request, correlativo: int,
                    current_user: dict = Depends(get_current_user)):
     usuario = str(current_user['username']).upper()
     pkg = PkgPeople(usuario=usuario, ip=request.state.client_ip)
-    return pkg.datosnopersonaltb(correlativo=correlativo)
+    resultado = pkg.datosnopersonaltb(correlativo=str(correlativo))
+    if is_oracle_error(resultado):
+        raise HTTPException(status_code=500, detail="Error consultando la información del personal")
+    return resultado
 
 
 @router.get(

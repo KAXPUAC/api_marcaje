@@ -1,6 +1,7 @@
 from botocore.exceptions import ClientError
 from fastapi import APIRouter, HTTPException
 from oracleug.models.dynamics import Dynamics
+from oracleug.ora_db import is_oracle_error
 from services.rekognition_service import RekognitionService
 from aws.aws_settings import aws_settings
 from services.sync_service import SyncService
@@ -79,12 +80,18 @@ def get_departamentos(current_user: dict = Depends(get_current_user)):
     try:
         dynamics = Dynamics()
         deptos = dynamics.obtener_departamentos()
-        if "Retval" in deptos:
-            return deptos["Retval"]
-        else:
-            message = "No se obtuvo la lista de departamentos"
-            logger.error(message)
-            raise HTTPException(status_code=500, detail=message)
+        if is_oracle_error(deptos):
+            raise HTTPException(
+                status_code=500,
+                detail="Error consultando los departamentos en Oracle",
+            )
+        if isinstance(deptos, dict) and isinstance(deptos.get("RETVAL"), list):
+            return deptos["RETVAL"]
+        message = "No se obtuvo la lista de departamentos"
+        logger.error(message)
+        raise HTTPException(status_code=500, detail=message)
+    except HTTPException:
+        raise
     except Exception as e:
         message = f"Error al obtener departamentos: {e}"
         raise HTTPException(status_code=500, detail=str(message))
