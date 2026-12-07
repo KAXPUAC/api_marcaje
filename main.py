@@ -1,6 +1,6 @@
 from fastapi import FastAPI, Request
 from fastapi.middleware.cors import CORSMiddleware
-from v1.router.api import sync, recognize, auth, people
+from v1.router.api import sync, recognize, auth, people, laboratorio, foto
 from services.request_service import get_client_ip
 from services.sqlite_store import sqlite_store
 
@@ -39,3 +39,5 @@ app.include_router(auth.router, prefix="/api/v1", tags=["Autenticación"])
 app.include_router(recognize.router, prefix="/api/v1", tags=["Reconocimiento Facial"])
 app.include_router(sync.router, prefix="/api/v1", tags=["Sincronización"])
 app.include_router(people.router, prefix="/api/v1", tags=["Colaboradores, Docentes"])
+app.include_router(laboratorio.router, prefix="/api/v1", tags=["Laboratorio"])
+app.include_router(foto.router, prefix="/api/v1", tags=["Fotografía"])

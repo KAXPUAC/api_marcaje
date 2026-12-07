@@ -263,7 +263,7 @@ def belongs_to_allowed_department(current_user: dict = Depends(get_current_user)
 
 @router.get("/info_admin")
 def get_people(request: Request, correlativo: int,
-                     current_user: dict = Depends(get_current_user)):
+               current_user: dict = Depends(get_current_user)):
     empleado = Empleados()
     resultado = empleado.get_usuario_por_correlativo(correlativo=correlativo)
     if is_oracle_error(resultado):
@@ -273,57 +273,10 @@ def get_people(request: Request, correlativo: int,
 
 @router.get("/info_doc")
 def get_doc(request: Request, correlativo: int,
-                   current_user: dict = Depends(get_current_user)):
+            current_user: dict = Depends(get_current_user)):
     usuario = str(current_user['username']).upper()
     pkg = PkgPeople(usuario=usuario, ip=request.state.client_ip)
     resultado = pkg.datosnopersonaltb(correlativo=str(correlativo))
     if is_oracle_error(resultado):
         raise HTTPException(status_code=500, detail="Error consultando la información del personal")
     return resultado
-
-
-@router.get(
-    "/foto/{correlativo}",
-    response_class=Response,
-    summary="Obtener foto como bytes",
-)
-def get_photo_bytes(
-        correlativo: int,
-        current_user: dict = Depends(get_current_user),
-):
-    """Devuelve la foto LONG RAW asociada al correlativo."""
-    try:
-        foto = Empleados().get_foto_bytes(correlativo)
-        if foto is None:
-            raise HTTPException(status_code=404, detail="Foto no encontrada")
-        return Response(content=foto, media_type="application/octet-stream")
-    except HTTPException:
-        raise
-    except Exception as exc:
-        logger.exception("Error obteniendo la foto del correlativo %s", correlativo)
-        raise HTTPException(status_code=500, detail="Error obteniendo la foto") from exc
-
-
-@router.get(
-    "/fotoB64/{correlativo}",
-    response_model=PhotoBase64Response,
-    summary="Obtener foto como base64",
-)
-def get_photo_base64(
-        correlativo: int,
-        current_user: dict = Depends(get_current_user),
-) -> PhotoBase64Response:
-    """Devuelve la foto LONG RAW asociada al correlativo en base64."""
-    try:
-        foto = Empleados().get_foto_base64(correlativo)
-        if foto is None:
-            raise HTTPException(status_code=404, detail="Foto no encontrada")
-        return PhotoBase64Response(
-            correlativo=correlativo,
-            foto_base64=foto,
-        )
-    except HTTPException:
-        raise
-    except Exception as exc:
-        logger.exception("Error obteniendo la foto base64 del correlativo %s", correlativo)
-        raise HTTPException(status_code=500, detail="Error obteniendo la foto") from exc
