@@ -243,16 +243,25 @@ class Oradb:
                 if isinstance(param_value, str):
                     param_value = param_value.encode("utf-8")
             elif param_type in [ODBType.LONG_RAW, ODBType.RAW]:
+                db_type = (
+                    oracledb.DB_TYPE_LONG_RAW
+                    if param_type == ODBType.LONG_RAW
+                    else oracledb.DB_TYPE_RAW
+                )
                 if param_direction == "IN":
                     if isinstance(param_value, str):
                         param_value = param_value.encode("utf-8")
+                    raw_var = cursor.var(db_type)
+                    if param_value is not None:
+                        raw_var.setvalue(0, param_value)
+                    param_value = raw_var
                 elif param_direction in ["OUT", "IN/OUT"]:
-                    db_type = (
-                        oracledb.DB_TYPE_LONG_RAW
-                        if param_type == ODBType.LONG_RAW
-                        else oracledb.DB_TYPE_RAW
-                    )
-                    param_value = cursor.var(db_type)
+                    raw_var = cursor.var(db_type)
+                    if param_direction == "IN/OUT" and param_value is not None:
+                        if isinstance(param_value, str):
+                            param_value = param_value.encode("utf-8")
+                        raw_var.setvalue(0, param_value)
+                    param_value = raw_var
 
             if param_direction == "IN":
                 send_params.append(param_value)
