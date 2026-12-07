@@ -1,5 +1,6 @@
 from fastapi import HTTPException
 
+from oracleug.ora_db import is_oracle_error
 from schemas.people import AttendanceResponse
 from services.marking_service import normalize_marking_response
 from services.recognition_service import (
@@ -40,6 +41,16 @@ def get_user_type(usuario: dict, allowed_types: set[int]) -> tuple[str, str]:
         detail="La persona reconocida no tiene el tipo de usuario permitido",
     )
 
+def require_codpers(usuario: dict) -> str:
+    codpers = get_value(usuario, "Codpers")
+    if codpers is None or not str(codpers).strip():
+        raise HTTPException(
+            status_code=422,
+            detail="La persona reconocida no tiene código de personal asociado",
+        )
+    return str(codpers).strip()
+
+
 def build_attendance_response(
     result,
     usuario: dict,
@@ -47,6 +58,11 @@ def build_attendance_response(
     departamento: str | None = None,
     laboratorio: str | None = None,
 ) -> AttendanceResponse:
+    if is_oracle_error(result):
+        raise HTTPException(
+            status_code=500,
+            detail="Error registrando el marcaje en Oracle",
+        )
     normalized = normalize_marking_response(result)
     retorno = normalized.get("RETORNO_FUNCION")
     mensaje = normalized.get("PMENSAJE")

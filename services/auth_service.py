@@ -6,6 +6,7 @@ from urllib.parse import urlencode
 from urllib.request import Request as UrlRequest, urlopen
 
 from oracleug.models.pkg_ci import PkgCi
+from oracleug.ora_db import is_oracle_error
 from oracleug.scripts.empleados import Empleados
 from fastapi.security import OAuth2PasswordBearer
 from fastapi import Depends, HTTPException, status
@@ -74,8 +75,19 @@ def _get_value(data: dict, *names: str, default=None):
     return default
 
 
+def _ensure_oracle_ok(result, detail: str) -> None:
+    """Lanza HTTP 500 si Oracle devolvió un error controlado (OOPS)."""
+    if is_oracle_error(result):
+        raise HTTPException(
+            status_code=status.HTTP_500_INTERNAL_SERVER_ERROR,
+            detail=detail,
+        )
+
+
 def _get_first_user(result):
     """Normaliza una fila devuelta por Oracle como dict o lista de dicts."""
+    if is_oracle_error(result):
+        return None
     if isinstance(result, dict):
         return result
     if isinstance(result, list) and result:
@@ -142,6 +154,7 @@ def login_api(username: str, password: str, ip: str = "0.0.0.0"):
             detail="Error consultando la información del usuario",
         )
 
+    _ensure_oracle_ok(users, "Error consultando la información del usuario")
     user = _get_first_user(users)
     if not user:
         raise HTTPException(
@@ -164,6 +177,7 @@ def login_api(username: str, password: str, ip: str = "0.0.0.0"):
             detail="Error durante la autenticación",
         )
 
+    _ensure_oracle_ok(user_info, "Error durante la autenticación")
     retorno = _get_value(user_info or {}, "RETORNO_FUNCION", "retorno_funcion")
     if retorno != 1:
         raise HTTPException(
@@ -186,8 +200,9 @@ def refresh_access_token(refresh_token: str, ip: str = "0.0.0.0"):
         )
 
     username = payload["username"]
-    user = __empleados.get_usuario_por_usuario(usuario=username)
-    user = _get_first_user(user)
+    users = __empleados.get_usuario_por_usuario(usuario=username)
+    _ensure_oracle_ok(users, "Error consultando la información del usuario")
+    user = _get_first_user(users)
     if not user:
         raise HTTPException(
             status_code=status.HTTP_401_UNAUTHORIZED,
@@ -203,6 +218,7 @@ def refresh_access_token(refresh_token: str, ip: str = "0.0.0.0"):
 def facial_login(correlativo: str, ip: str = "0.0.0.0", auth_method: str = "facial"):
     """Genera tokens usando el usuario asociado al correlativo reconocido."""
     users = __empleados.get_usuario_por_correlativo(correlativo=int(correlativo))
+    _ensure_oracle_ok(users, "Error consultando la información del usuario")
     user = _get_first_user(users)
     if not user:
         raise HTTPException(
@@ -289,7 +305,9 @@ def social_login(provider: str, id_token: str, ip: str = "0.0.0.0"):
     else:
         raise HTTPException(status_code=400, detail="Proveedor no soportado")
 
-    user = _get_first_user(__empleados.get_usuario_por_email(email))
+    users = __empleados.get_usuario_por_email(email)
+    _ensure_oracle_ok(users, "Error consultando la información del usuario")
+    user = _get_first_user(users)
     if not user:
         raise HTTPException(
             status_code=status.HTTP_404_NOT_FOUND,

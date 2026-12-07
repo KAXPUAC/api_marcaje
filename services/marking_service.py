@@ -1,6 +1,8 @@
 def _value(result: dict, name: str, default=None):
     if not isinstance(result, dict):
         return default
+    if name in result:
+        return result[name]
     for key, value in result.items():
         if str(key).upper() == name:
             return value

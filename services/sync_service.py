@@ -54,7 +54,9 @@ class SyncService:
         subido = False
         correlativo = emp["Correlativo"]
         coddepa = emp["Coddepa"]
-        foto_base64 = emp["Foto"]  # Asumimos que es base64
+        foto_base64 = emp.get("Foto")  # Asumimos que es base64
+        if not foto_base64:
+            raise ValueError("El empleado no tiene foto registrada")
         foto_bytes = base64.b64decode(foto_base64)
 
         # Guardar en S3: Bucket/coddepa/correlativo.jpg
