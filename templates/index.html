@@ -1,0 +1,1024 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <meta name="color-scheme" content="light dark" />
+  <title>{{ title }} · Universidad Galileo</title>
+  <link rel="icon" href="/favicon.ico" sizes="any" />
+  <link rel="icon" type="image/png" href="/static/logo-busto.png" />
+  <link rel="apple-touch-icon" href="/static/logo-busto.png" />
+  <script>
+    (function () {
+      try {
+        var saved = localStorage.getItem("ug-api-theme");
+        var prefersDark = window.matchMedia && window.matchMedia("(prefers-color-scheme: dark)").matches;
+        var theme = saved === "dark" || saved === "light" ? saved : (prefersDark ? "dark" : "light");
+        document.documentElement.setAttribute("data-theme", theme);
+      } catch (_) {}
+    })();
+  </script>
+  <style>
+    :root {
+      --ug-blue: #063685;
+      --ug-blue-deep: #041E4E;
+      --ug-blue-mid: #0B46A3;
+      --ug-gold: #B89958;
+      --ug-gold-bright: #D9BD82;
+      --ug-tint: #C7CEE6;
+
+      --bg: #EEF2F8;
+      --bg-grid: rgba(6, 54, 133, 0.045);
+      --bg-glow-1: rgba(6, 54, 133, 0.11);
+      --bg-glow-2: rgba(184, 153, 88, 0.14);
+
+      --surface: #FFFFFF;
+      --surface-2: #F6F8FC;
+      --surface-hover: #FFFFFF;
+      --border: #DCE3F0;
+      --border-strong: #C5D1E6;
+
+      --text: #111C33;
+      --text-secondary: #4D5D7A;
+      --text-muted: #6C7B96;
+      --accent-text: #063685;
+
+      --code-bg: #EBF0FA;
+      --code-text: #063685;
+      --chip-bg: #F1F4FA;
+      --chip-border: #D9E2F1;
+      --chip-text: #273B63;
+
+      --icon-tile-bg: rgba(6, 54, 133, 0.08);
+      --icon-tile-color: #063685;
+
+      --ok-bg: #ECFDF3;
+      --ok-border: #A7F3C9;
+      --ok-text: #157A3C;
+      --warn-bg: #FFFBEB;
+      --warn-border: #FDE68A;
+      --warn-text: #B45309;
+      --err-bg: #FEF2F2;
+      --err-border: #FECACA;
+      --err-text: #B91C1C;
+
+      --shadow-card: 0 24px 60px rgba(4, 30, 78, 0.12), 0 4px 16px rgba(4, 30, 78, 0.06);
+      --shadow-hover: 0 12px 26px rgba(6, 54, 133, 0.12);
+    }
+
+    [data-theme="dark"] {
+      --ug-blue: #0A3B8F;
+      --ug-blue-deep: #041330;
+      --ug-blue-mid: #124FB5;
+      --ug-gold: #C8A96A;
+      --ug-gold-bright: #E4C98E;
+      --ug-tint: #B6C3E2;
+
+      --bg: #070D1A;
+      --bg-grid: rgba(148, 174, 224, 0.05);
+      --bg-glow-1: rgba(18, 79, 181, 0.24);
+      --bg-glow-2: rgba(200, 169, 106, 0.12);
+
+      --surface: #0E172A;
+      --surface-2: #13203A;
+      --surface-hover: #172746;
+      --border: #1F3154;
+      --border-strong: #2E4570;
+
+      --text: #EEF3FC;
+      --text-secondary: #B2C0DB;
+      --text-muted: #8495B8;
+      --accent-text: #8CB8FF;
+
+      --code-bg: rgba(140, 184, 255, 0.12);
+      --code-text: #A8C9FF;
+      --chip-bg: #14223D;
+      --chip-border: #24385E;
+      --chip-text: #CBD8F0;
+
+      --icon-tile-bg: rgba(140, 184, 255, 0.12);
+      --icon-tile-color: #9DC3FF;
+
+      --ok-bg: rgba(22, 163, 74, 0.16);
+      --ok-border: rgba(74, 222, 128, 0.32);
+      --ok-text: #6EE7A0;
+      --warn-bg: rgba(217, 119, 6, 0.18);
+      --warn-border: rgba(251, 191, 36, 0.35);
+      --warn-text: #FCD34D;
+      --err-bg: rgba(220, 38, 38, 0.18);
+      --err-border: rgba(248, 113, 113, 0.35);
+      --err-text: #FCA5A5;
+
+      --shadow-card: 0 28px 70px rgba(0, 0, 0, 0.55), 0 0 0 1px rgba(200, 169, 106, 0.08);
+      --shadow-hover: 0 14px 30px rgba(0, 0, 0, 0.38);
+    }
+
+    * {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+    }
+
+    body {
+      min-height: 100vh;
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
+      color: var(--text);
+      background-color: var(--bg);
+      background-image:
+        radial-gradient(circle at 10% 10%, var(--bg-glow-1), transparent 42%),
+        radial-gradient(circle at 90% 90%, var(--bg-glow-2), transparent 44%),
+        linear-gradient(var(--bg-grid) 1px, transparent 1px),
+        linear-gradient(90deg, var(--bg-grid) 1px, transparent 1px);
+      background-size: 100% 100%, 100% 100%, 32px 32px, 32px 32px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      padding: 2.25rem 1.25rem;
+      line-height: 1.5;
+      transition: background-color 0.25s ease, color 0.25s ease;
+    }
+
+    .shell {
+      width: 100%;
+      max-width: 860px;
+    }
+
+    .card {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 20px;
+      overflow: hidden;
+      box-shadow: var(--shadow-card);
+      transition: background-color 0.25s ease, border-color 0.25s ease, box-shadow 0.25s ease;
+    }
+
+    .gold-bar {
+      height: 4px;
+      background: linear-gradient(90deg, #9F8042 0%, var(--ug-gold-bright) 50%, var(--ug-gold) 100%);
+    }
+
+    .hero {
+      position: relative;
+      background: linear-gradient(135deg, var(--ug-blue) 0%, var(--ug-blue-deep) 100%);
+      color: #FFFFFF;
+      padding: 2rem 2.5rem 2.15rem;
+      overflow: hidden;
+    }
+
+    .hero::before {
+      content: "";
+      position: absolute;
+      inset: 0;
+      background:
+        radial-gradient(circle at 86% 18%, rgba(217, 189, 130, 0.20), transparent 42%),
+        radial-gradient(circle at 12% 100%, rgba(255, 255, 255, 0.06), transparent 45%);
+      pointer-events: none;
+    }
+
+    .hero-inner {
+      position: relative;
+      z-index: 1;
+    }
+
+    .top-bar {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 1rem;
+      flex-wrap: wrap;
+      margin-bottom: 1.65rem;
+    }
+
+    .brand {
+      display: flex;
+      align-items: center;
+      gap: 0.95rem;
+    }
+
+    .logo-ring {
+      width: 56px;
+      height: 56px;
+      border-radius: 50%;
+      padding: 2px;
+      background: linear-gradient(145deg, var(--ug-gold-bright), rgba(184, 153, 88, 0.35));
+      box-shadow: 0 8px 20px rgba(0, 0, 0, 0.28);
+      flex-shrink: 0;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+    }
+
+    .logo-ring img {
+      width: 100%;
+      height: 100%;
+      border-radius: 50%;
+      object-fit: cover;
+      display: block;
+      background: #0A162E;
+    }
+
+    .brand-text {
+      display: flex;
+      flex-direction: column;
+      gap: 0.1rem;
+    }
+
+    .institution {
+      font-size: 0.82rem;
+      font-weight: 700;
+      letter-spacing: 0.13em;
+      text-transform: uppercase;
+      color: var(--ug-gold-bright);
+    }
+
+    .slogan {
+      font-size: 0.84rem;
+      color: var(--ug-tint);
+      font-weight: 400;
+    }
+
+    .top-actions {
+      display: flex;
+      align-items: center;
+      gap: 0.65rem;
+    }
+
+    .version-badge {
+      display: inline-flex;
+      align-items: center;
+      gap: 0.35rem;
+      padding: 0.34rem 0.78rem;
+      border-radius: 999px;
+      font-size: 0.78rem;
+      font-weight: 600;
+      color: #FFF7E6;
+      background: rgba(184, 153, 88, 0.20);
+      border: 1px solid rgba(217, 189, 130, 0.45);
+      letter-spacing: 0.02em;
+    }
+
+    .theme-toggle {
+      display: inline-flex;
+      align-items: center;
+      gap: 0.45rem;
+      padding: 0.36rem 0.78rem;
+      border-radius: 999px;
+      border: 1px solid rgba(255, 255, 255, 0.24);
+      background: rgba(255, 255, 255, 0.10);
+      color: #FFFFFF;
+      font-family: inherit;
+      font-size: 0.78rem;
+      font-weight: 600;
+      cursor: pointer;
+      backdrop-filter: blur(6px);
+      transition: background-color 0.18s ease, border-color 0.18s ease, transform 0.18s ease;
+    }
+
+    .theme-toggle:hover {
+      background: rgba(255, 255, 255, 0.18);
+      border-color: rgba(217, 189, 130, 0.65);
+    }
+
+    .theme-toggle:focus-visible {
+      outline: 2px solid var(--ug-gold-bright);
+      outline-offset: 2px;
+    }
+
+    .theme-toggle svg {
+      width: 15px;
+      height: 15px;
+      flex-shrink: 0;
+    }
+
+    .icon-sun {
+      display: none;
+    }
+
+    .icon-moon {
+      display: block;
+    }
+
+    [data-theme="dark"] .icon-sun {
+      display: block;
+    }
+
+    [data-theme="dark"] .icon-moon {
+      display: none;
+    }
+
+    .hero-main {
+      display: flex;
+      align-items: flex-end;
+      justify-content: space-between;
+      gap: 1.25rem;
+      flex-wrap: wrap;
+    }
+
+    .hero-copy {
+      max-width: 58ch;
+    }
+
+    .hero h1 {
+      font-size: 1.95rem;
+      font-weight: 750;
+      letter-spacing: -0.02em;
+      line-height: 1.2;
+      margin-bottom: 0.55rem;
+    }
+
+    .hero p {
+      font-size: 0.96rem;
+      color: rgba(255, 255, 255, 0.85);
+    }
+
+    .hero-status {
+      display: inline-flex;
+      align-items: center;
+      gap: 0.5rem;
+      padding: 0.42rem 0.9rem;
+      border-radius: 999px;
+      font-size: 0.82rem;
+      font-weight: 600;
+      background: rgba(255, 255, 255, 0.12);
+      border: 1px solid rgba(255, 255, 255, 0.22);
+      color: #FFFFFF;
+      white-space: nowrap;
+    }
+
+    .hero-status-dot {
+      width: 9px;
+      height: 9px;
+      border-radius: 50%;
+      background: #4ADE80;
+      box-shadow: 0 0 0 4px rgba(74, 222, 128, 0.22);
+    }
+
+    .hero-status.is-degraded .hero-status-dot {
+      background: #FBBF24;
+      box-shadow: 0 0 0 4px rgba(251, 191, 36, 0.24);
+    }
+
+    .content {
+      padding: 2rem 2.5rem 2.25rem;
+      display: flex;
+      flex-direction: column;
+      gap: 2rem;
+    }
+
+    .section-head {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 0.75rem;
+      flex-wrap: wrap;
+      margin-bottom: 0.95rem;
+    }
+
+    .section-title {
+      font-size: 0.76rem;
+      font-weight: 700;
+      letter-spacing: 0.1em;
+      text-transform: uppercase;
+      color: var(--text-muted);
+    }
+
+    .refresh-group {
+      display: flex;
+      align-items: center;
+      gap: 0.75rem;
+    }
+
+    .last-check {
+      font-size: 0.76rem;
+      color: var(--text-muted);
+    }
+
+    .refresh-btn {
+      display: inline-flex;
+      align-items: center;
+      gap: 0.4rem;
+      padding: 0.32rem 0.72rem;
+      border-radius: 8px;
+      border: 1px solid var(--border);
+      background: var(--surface-2);
+      color: var(--text-secondary);
+      font-family: inherit;
+      font-size: 0.78rem;
+      font-weight: 600;
+      cursor: pointer;
+      transition: border-color 0.18s ease, color 0.18s ease, background-color 0.18s ease;
+    }
+
+    .refresh-btn:hover {
+      border-color: var(--ug-gold);
+      color: var(--accent-text);
+      background: var(--surface-hover);
+    }
+
+    .refresh-btn:disabled {
+      opacity: 0.65;
+      cursor: wait;
+    }
+
+    .refresh-btn svg {
+      width: 14px;
+      height: 14px;
+    }
+
+    .refresh-btn.is-loading svg {
+      animation: spin 0.8s linear infinite;
+    }
+
+    @keyframes spin {
+      to {
+        transform: rotate(360deg);
+      }
+    }
+
+    .status-grid {
+      display: grid;
+      grid-template-columns: repeat(3, minmax(0, 1fr));
+      gap: 1rem;
+    }
+
+    .status-item {
+      background: var(--surface-2);
+      border: 1px solid var(--border);
+      border-radius: 14px;
+      padding: 1.05rem 1.15rem;
+      display: flex;
+      flex-direction: column;
+      gap: 0.75rem;
+      transition: background-color 0.25s ease, border-color 0.25s ease;
+    }
+
+    .status-top {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 0.5rem;
+    }
+
+    .status-label {
+      font-size: 0.85rem;
+      font-weight: 600;
+      color: var(--text-secondary);
+    }
+
+    .status-icon {
+      width: 28px;
+      height: 28px;
+      border-radius: 8px;
+      background: var(--icon-tile-bg);
+      color: var(--icon-tile-color);
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      flex-shrink: 0;
+    }
+
+    .status-icon svg {
+      width: 16px;
+      height: 16px;
+    }
+
+    .pill {
+      display: inline-flex;
+      align-items: center;
+      gap: 0.45rem;
+      padding: 0.28rem 0.72rem;
+      border-radius: 999px;
+      font-size: 0.8rem;
+      font-weight: 600;
+      border: 1px solid transparent;
+      align-self: flex-start;
+    }
+
+    .pill-dot {
+      width: 8px;
+      height: 8px;
+      border-radius: 50%;
+      background: currentColor;
+    }
+
+    .pill-ok {
+      background: var(--ok-bg);
+      border-color: var(--ok-border);
+      color: var(--ok-text);
+    }
+
+    .pill-degraded {
+      background: var(--warn-bg);
+      border-color: var(--warn-border);
+      color: var(--warn-text);
+    }
+
+    .pill-error {
+      background: var(--err-bg);
+      border-color: var(--err-border);
+      color: var(--err-text);
+    }
+
+    .links-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(210px, 1fr));
+      gap: 1rem;
+    }
+
+    .link-card {
+      display: flex;
+      flex-direction: column;
+      gap: 0.55rem;
+      padding: 1.15rem 1.2rem;
+      border-radius: 14px;
+      border: 1px solid var(--border);
+      background: var(--surface-2);
+      text-decoration: none;
+      color: var(--text);
+      transition: border-color 0.2s ease, background-color 0.2s ease, box-shadow 0.2s ease, transform 0.2s ease;
+    }
+
+    .link-card:hover {
+      border-color: var(--ug-gold);
+      background: var(--surface-hover);
+      box-shadow: var(--shadow-hover);
+      transform: translateY(-2px);
+    }
+
+    .link-card:focus-visible {
+      outline: 2px solid var(--ug-gold);
+      outline-offset: 2px;
+    }
+
+    .link-head {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 0.6rem;
+    }
+
+    .link-title-wrap {
+      display: flex;
+      align-items: center;
+      gap: 0.65rem;
+    }
+
+    .link-icon {
+      width: 34px;
+      height: 34px;
+      border-radius: 10px;
+      background: var(--icon-tile-bg);
+      color: var(--icon-tile-color);
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      flex-shrink: 0;
+    }
+
+    .link-icon svg {
+      width: 18px;
+      height: 18px;
+    }
+
+    .link-name {
+      font-size: 0.96rem;
+      font-weight: 650;
+      color: var(--accent-text);
+    }
+
+    .link-arrow {
+      color: var(--ug-gold);
+      font-weight: 700;
+      font-size: 1.05rem;
+      transition: transform 0.18s ease;
+    }
+
+    .link-card:hover .link-arrow {
+      transform: translateX(3px);
+    }
+
+    .link-desc {
+      font-size: 0.83rem;
+      color: var(--text-secondary);
+      flex: 1;
+    }
+
+    .link-path {
+      margin-top: 0.25rem;
+      font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+      font-size: 0.76rem;
+      font-weight: 600;
+      color: var(--code-text);
+      background: var(--code-bg);
+      padding: 0.18rem 0.52rem;
+      border-radius: 6px;
+      align-self: flex-start;
+    }
+
+    .modules-list {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 0.55rem;
+    }
+
+    .module-chip {
+      display: inline-flex;
+      align-items: center;
+      gap: 0.42rem;
+      padding: 0.34rem 0.74rem;
+      border-radius: 999px;
+      font-size: 0.8rem;
+      font-weight: 500;
+      background: var(--chip-bg);
+      border: 1px solid var(--chip-border);
+      color: var(--chip-text);
+      transition: background-color 0.25s ease, border-color 0.25s ease;
+    }
+
+    .module-chip::before {
+      content: "";
+      width: 6px;
+      height: 6px;
+      border-radius: 50%;
+      background: var(--ug-gold);
+    }
+
+    .footer {
+      border-top: 1px solid var(--border);
+      background: var(--surface-2);
+      padding: 1rem 2.5rem;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 0.75rem;
+      flex-wrap: wrap;
+      font-size: 0.8rem;
+      color: var(--text-muted);
+      transition: background-color 0.25s ease, border-color 0.25s ease;
+    }
+
+    .footer strong {
+      color: var(--text);
+      font-weight: 650;
+    }
+
+    .footer-meta {
+      display: inline-flex;
+      align-items: center;
+      gap: 0.65rem;
+      font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+      font-size: 0.76rem;
+    }
+
+    @media (max-width: 720px) {
+      .hero,
+      .content,
+      .footer {
+        padding-left: 1.4rem;
+        padding-right: 1.4rem;
+      }
+
+      .status-grid {
+        grid-template-columns: 1fr;
+      }
+
+      .hero h1 {
+        font-size: 1.55rem;
+      }
+
+      .logo-ring {
+        width: 48px;
+        height: 48px;
+      }
+    }
+  </style>
+</head>
+<body>
+  <div class="shell">
+    <main class="card">
+      <div class="gold-bar"></div>
+
+      <header class="hero">
+        <div class="hero-inner">
+          <div class="top-bar">
+            <div class="brand">
+              <div class="logo-ring">
+                <img src="/static/logo-busto.png" alt="Logo Universidad Galileo" width="56" height="56" />
+              </div>
+              <div class="brand-text">
+                <span class="institution">Universidad Galileo</span>
+                <span class="slogan">La Revolución en la Educación · Servicios API</span>
+              </div>
+            </div>
+
+            <div class="top-actions">
+              <span class="version-badge">v{{ version }}</span>
+              <button
+                type="button"
+                id="theme-toggle"
+                class="theme-toggle"
+                aria-label="Cambiar entre modo claro y modo oscuro"
+              >
+                <svg class="icon-moon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                  <path d="M21 12.79A9 9 0 1 1 11.21 3 7 7 0 0 0 21 12.79z" />
+                </svg>
+                <svg class="icon-sun" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                  <circle cx="12" cy="12" r="4" />
+                  <path d="M12 2v2M12 20v2M4.93 4.93l1.41 1.41M17.66 17.66l1.41 1.41M2 12h2M20 12h2M6.34 17.66l-1.41 1.41M19.07 4.93l-1.41 1.41" />
+                </svg>
+                <span id="theme-toggle-label">Modo oscuro</span>
+              </button>
+            </div>
+          </div>
+
+          <div class="hero-main">
+            <div class="hero-copy">
+              <h1>{{ title }}</h1>
+              {% if description %}
+              <p>{{ description }}</p>
+              {% endif %}
+            </div>
+
+            <div
+              id="hero-status"
+              class="hero-status {% if status != 'ok' %}is-degraded{% endif %}"
+              aria-live="polite"
+            >
+              <span class="hero-status-dot" aria-hidden="true"></span>
+              <span id="hero-status-text">
+                {% if status == "ok" %}Todos los servicios operativos{% else %}Servicio en estado degradado{% endif %}
+              </span>
+            </div>
+          </div>
+        </div>
+      </header>
+
+      <div class="content">
+        <section aria-labelledby="status-heading">
+          <div class="section-head">
+            <h2 id="status-heading" class="section-title">Estado del sistema</h2>
+            <div class="refresh-group">
+              <span id="last-check" class="last-check">Verificación inicial</span>
+              <button type="button" id="refresh-health" class="refresh-btn">
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                  <path d="M21 12a9 9 0 1 1-2.64-6.36" />
+                  <polyline points="21 3 21 9 15 9" />
+                </svg>
+                <span>Actualizar</span>
+              </button>
+            </div>
+          </div>
+
+          <div class="status-grid">
+            <div class="status-item">
+              <div class="status-top">
+                <span class="status-label">Servicio API</span>
+                <span class="status-icon" aria-hidden="true">
+                  <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                    <rect x="2" y="3" width="20" height="7" rx="2" />
+                    <rect x="2" y="14" width="20" height="7" rx="2" />
+                    <line x1="6" y1="6.5" x2="6.01" y2="6.5" />
+                    <line x1="6" y1="17.5" x2="6.01" y2="17.5" />
+                  </svg>
+                </span>
+              </div>
+              <span
+                id="pill-api"
+                class="pill {% if status == 'ok' %}pill-ok{% else %}pill-degraded{% endif %}"
+              >
+                <span class="pill-dot"></span>
+                <span class="pill-text">{% if status == "ok" %}Operativo{% else %}Degradado{% endif %}</span>
+              </span>
+            </div>
+
+            <div class="status-item">
+              <div class="status-top">
+                <span class="status-label">Base local SQLite</span>
+                <span class="status-icon" aria-hidden="true">
+                  <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                    <ellipse cx="12" cy="5" rx="9" ry="3" />
+                    <path d="M3 5v14c0 1.66 4.03 3 9 3s9-1.34 9-3V5" />
+                    <path d="M3 12c0 1.66 4.03 3 9 3s9-1.34 9-3" />
+                  </svg>
+                </span>
+              </div>
+              <span
+                id="pill-sqlite"
+                class="pill {% if sqlite_status == 'ok' %}pill-ok{% else %}pill-error{% endif %}"
+              >
+                <span class="pill-dot"></span>
+                <span class="pill-text">{% if sqlite_status == "ok" %}Conectada{% else %}Error{% endif %}</span>
+              </span>
+            </div>
+
+            <div class="status-item">
+              <div class="status-top">
+                <span class="status-label">Base de datos Oracle</span>
+                <span class="status-icon" aria-hidden="true">
+                  <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                    <ellipse cx="12" cy="5" rx="9" ry="3" />
+                    <path d="M21 12c0 1.66-4.03 3-9 3s-9-1.34-9-3" />
+                    <path d="M3 5v14c0 1.66 4.03 3 9 3s9-1.34 9-3V5" />
+                  </svg>
+                </span>
+              </div>
+              <span
+                id="pill-oracle"
+                class="pill {% if oracle_status == 'ok' %}pill-ok{% else %}pill-error{% endif %}"
+              >
+                <span class="pill-dot"></span>
+                <span class="pill-text">{% if oracle_status == "ok" %}Conectada{% else %}Error{% endif %}</span>
+              </span>
+            </div>
+          </div>
+        </section>
+
+        <section aria-labelledby="links-heading">
+          <div class="section-head">
+            <h2 id="links-heading" class="section-title">Documentación y herramientas</h2>
+          </div>
+
+          <div class="links-grid">
+            {% if docs_url %}
+            <a class="link-card" href="{{ docs_url }}">
+              <div class="link-head">
+                <div class="link-title-wrap">
+                  <span class="link-icon" aria-hidden="true">
+                    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                      <polyline points="16 18 22 12 16 6" />
+                      <polyline points="8 6 2 12 8 18" />
+                    </svg>
+                  </span>
+                  <span class="link-name">Swagger UI</span>
+                </div>
+                <span class="link-arrow" aria-hidden="true">&rarr;</span>
+              </div>
+              <span class="link-desc">Explora, consulta y prueba los endpoints de forma interactiva.</span>
+              <span class="link-path">{{ docs_url }}</span>
+            </a>
+            {% endif %}
+
+            {% if redoc_url %}
+            <a class="link-card" href="{{ redoc_url }}">
+              <div class="link-head">
+                <div class="link-title-wrap">
+                  <span class="link-icon" aria-hidden="true">
+                    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                      <path d="M4 19.5A2.5 2.5 0 0 1 6.5 17H20" />
+                      <path d="M6.5 2H20v20H6.5A2.5 2.5 0 0 1 4 19.5v-15A2.5 2.5 0 0 1 6.5 2z" />
+                    </svg>
+                  </span>
+                  <span class="link-name">ReDoc</span>
+                </div>
+                <span class="link-arrow" aria-hidden="true">&rarr;</span>
+              </div>
+              <span class="link-desc">Referencia estructurada de modelos, parámetros y respuestas.</span>
+              <span class="link-path">{{ redoc_url }}</span>
+            </a>
+            {% endif %}
+
+            <a class="link-card" href="{{ health_url }}">
+              <div class="link-head">
+                <div class="link-title-wrap">
+                  <span class="link-icon" aria-hidden="true">
+                    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                      <polyline points="22 12 18 12 15 21 9 3 6 12 2 12" />
+                    </svg>
+                  </span>
+                  <span class="link-name">Health Check</span>
+                </div>
+                <span class="link-arrow" aria-hidden="true">&rarr;</span>
+              </div>
+              <span class="link-desc">Diagnóstico en formato JSON para monitoreo y contenedores.</span>
+              <span class="link-path">{{ health_url }}</span>
+            </a>
+          </div>
+        </section>
+
+        {% if modules %}
+        <section aria-labelledby="modules-heading">
+          <div class="section-head">
+            <h2 id="modules-heading" class="section-title">Módulos activos · /api/v1</h2>
+          </div>
+          <div class="modules-list">
+            {% for module in modules %}
+            <span class="module-chip">{{ module }}</span>
+            {% endfor %}
+          </div>
+        </section>
+        {% endif %}
+      </div>
+
+      <footer class="footer">
+        <span><strong>Universidad Galileo</strong> · {{ title }}</span>
+        <span class="footer-meta">Prefijo API: /api/v1</span>
+      </footer>
+    </main>
+  </div>
+
+  <script>
+    (function () {
+      var root = document.documentElement;
+      var toggleBtn = document.getElementById("theme-toggle");
+      var toggleLabel = document.getElementById("theme-toggle-label");
+
+      function applyTheme(theme, persist) {
+        root.setAttribute("data-theme", theme);
+        if (toggleLabel) {
+          toggleLabel.textContent = theme === "dark" ? "Modo claro" : "Modo oscuro";
+        }
+        if (toggleBtn) {
+          toggleBtn.setAttribute("aria-pressed", String(theme === "dark"));
+        }
+        if (persist) {
+          try {
+            localStorage.setItem("ug-api-theme", theme);
+          } catch (_) {}
+        }
+      }
+
+      var initialTheme = root.getAttribute("data-theme") || "light";
+      applyTheme(initialTheme, false);
+
+      if (toggleBtn) {
+        toggleBtn.addEventListener("click", function () {
+          var next = root.getAttribute("data-theme") === "dark" ? "light" : "dark";
+          applyTheme(next, true);
+        });
+      }
+
+      if (window.matchMedia) {
+        var mq = window.matchMedia("(prefers-color-scheme: dark)");
+        var onSystemChange = function (e) {
+          try {
+            if (!localStorage.getItem("ug-api-theme")) {
+              applyTheme(e.matches ? "dark" : "light", false);
+            }
+          } catch (_) {}
+        };
+        if (mq.addEventListener) {
+          mq.addEventListener("change", onSystemChange);
+        }
+      }
+
+      var refreshBtn = document.getElementById("refresh-health");
+      var lastCheckEl = document.getElementById("last-check");
+      var heroStatus = document.getElementById("hero-status");
+      var heroStatusText = document.getElementById("hero-status-text");
+      var pillApi = document.getElementById("pill-api");
+      var pillSqlite = document.getElementById("pill-sqlite");
+      var pillOracle = document.getElementById("pill-oracle");
+
+      function setPill(el, ok, okText, badText, badClass) {
+        if (!el) return;
+        el.className = "pill " + (ok ? "pill-ok" : badClass);
+        var textEl = el.querySelector(".pill-text");
+        if (textEl) textEl.textContent = ok ? okText : badText;
+      }
+
+      if (refreshBtn) {
+        refreshBtn.addEventListener("click", function () {
+          refreshBtn.disabled = true;
+          refreshBtn.classList.add("is-loading");
+
+          fetch("{{ health_url }}", { cache: "no-store" })
+            .then(function (resp) {
+              if (!resp.ok) throw new Error("HTTP " + resp.status);
+              return resp.json();
+            })
+            .then(function (data) {
+              var apiOk = data.status === "ok";
+              var sqliteOk = data.sqlite === "ok";
+              var oracleOk = data.oracle === "ok";
+
+              setPill(pillApi, apiOk, "Operativo", "Degradado", "pill-degraded");
+              setPill(pillSqlite, sqliteOk, "Conectada", "Error", "pill-error");
+              setPill(pillOracle, oracleOk, "Conectada", "Error", "pill-error");
+
+              if (heroStatus && heroStatusText) {
+                heroStatus.classList.toggle("is-degraded", !apiOk);
+                heroStatusText.textContent = apiOk
+                  ? "Todos los servicios operativos"
+                  : "Servicio en estado degradado";
+              }
+              if (lastCheckEl) {
+                lastCheckEl.textContent = "Actualizado " + new Date().toLocaleTimeString();
+              }
+            })
+            .catch(function () {
+              setPill(pillApi, false, "Operativo", "Sin respuesta", "pill-error");
+              if (heroStatus && heroStatusText) {
+                heroStatus.classList.add("is-degraded");
+                heroStatusText.textContent = "No fue posible consultar /health";
+              }
+            })
+            .finally(function () {
+              refreshBtn.disabled = false;
+              refreshBtn.classList.remove("is-loading");
+            });
+        });
+      }
+    })();
+  </script>
+</body>
+</html>
