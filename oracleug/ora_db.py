@@ -454,6 +454,21 @@ class Oradb:
         finally:
             self.commit_transaction()
 
+    def check_health(self, timeout: float = 3.0) -> bool:
+        """Verifica conectividad con Oracle ejecutando una consulta ligera con timeout acotado."""
+        dsn = oracledb.makedsn(self.host, self.db_port, service_name=self.service)
+        with oracledb.connect(
+            user=self.db_user,
+            password=self.db_pass,
+            dsn=dsn,
+            tcp_connect_timeout=timeout,
+            retry_count=0,
+        ) as connection:
+            connection.call_timeout = int(timeout * 1000)
+            with connection.cursor() as cursor:
+                row = cursor.execute("SELECT 1 FROM DUAL").fetchone()
+        return bool(row and row[0] == 1)
+
     def disconnect(self):
         """Cierra el pool de conexiones."""
         if self.pool is not None:
