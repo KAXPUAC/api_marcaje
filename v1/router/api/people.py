@@ -14,10 +14,9 @@ from schemas.people import (
     AdministrativeAttendanceResponse,
     AdministrativeLivenessRequest,
     AttendanceResponse,
-    PhotoBase64Response,
     TeacherLivenessRequest,
 )
-from fastapi import APIRouter, Depends, File, Form, HTTPException, Request, Response, UploadFile
+from fastapi import APIRouter, Depends, File, Form, HTTPException, Request, UploadFile
 import logging
 
 logger = logging.getLogger(__name__)

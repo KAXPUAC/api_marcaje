@@ -1,13 +1,6 @@
-from botocore.exceptions import ClientError
-from fastapi import APIRouter, Request, HTTPException
-from oracleug.models.dynamics import Dynamics
-from services.rekognition_service import RekognitionService
-from aws.aws_settings import aws_settings
-from services.sync_service import SyncService
+from fastapi import APIRouter, Depends, Request, HTTPException
 from services.auth_service import get_current_user
-from starlette.responses import JSONResponse
 from utils.utils import force_strings, group_labs
-from fastapi import Depends
 from schemas.labs import CarrerasAlumnos, EstadoCuenta, ObtenerLab, BuscarAlumno, CargaPapel, BuscarPerfiles
 from oracleug.models.pkg_laboratorio import PkgLaboratorio
 from oracleug.ora_db import is_oracle_error

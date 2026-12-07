@@ -63,8 +63,3 @@ class AdministrativeLivenessRequest(BaseModel):
 class TeacherLivenessRequest(BaseModel):
     session_id: str
     laboratorio: str
-
-
-class PhotoBase64Response(BaseModel):
-    correlativo: int
-    foto_base64: str

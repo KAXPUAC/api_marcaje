@@ -1,9 +1,7 @@
 from oracleug.scripts.empleados import Empleados
 from services.auth_service import get_current_user
 
-from schemas.people import (
-    PhotoBase64Response,
-)
+from schemas.foto import PhotoBase64Response
 from fastapi import APIRouter, Depends, HTTPException, Response
 import logging
 
