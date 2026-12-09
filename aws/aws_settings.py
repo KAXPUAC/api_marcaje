@@ -5,8 +5,9 @@ from pathlib import Path
 from dotenv import load_dotenv
 import boto3
 
-env_path = Path('.') / '.env'
-load_dotenv(dotenv_path=env_path, override=False)
+env_path = Path(__file__).resolve().parent.parent / ".env"
+if env_path.is_file():
+    load_dotenv(dotenv_path=env_path, override=False)
 
 _IDENTITY_POOL_ID_PATTERN = re.compile(
     r"^[a-z]{2}(?:-[a-z0-9]+)+-\d:[0-9a-fA-F]{8}"
@@ -14,20 +15,30 @@ _IDENTITY_POOL_ID_PATTERN = re.compile(
 )
 
 
+def _env_or_default(name: str, default: str) -> str:
+    value = os.getenv(name)
+    if value is None:
+        return default
+    stripped = value.strip()
+    return stripped or default
+
+
 class AWSSettings:
     def __init__(self):
         try:
-            self.__region: str = os.getenv("AWS_REGION", "us-east-1")
+            self.__region: str = _env_or_default("AWS_REGION", "us-east-1")
             self.__access_key_id: str = os.getenv("AWS_ACCESS_KEY_ID", "")
             self.__secret_access_key: str = os.getenv("AWS_SECRET_ACCESS_KEY", "")
             self.__bucket_name: str = os.getenv("AWS_S3_BUCKET_NAME", "")
             self.__face_liveness_confidence_threshold: float = float(
-                os.getenv("FACE_LIVENESS_CONFIDENCE_THRESHOLD", "90")
+                _env_or_default("FACE_LIVENESS_CONFIDENCE_THRESHOLD", "90")
             )
             self.__face_liveness_session_ttl_seconds: int = int(
-                os.getenv("FACE_LIVENESS_SESSION_TTL_SECONDS", "180")
+                _env_or_default("FACE_LIVENESS_SESSION_TTL_SECONDS", "180")
             )
-            self.__identity_pool_id: str = os.getenv("COGNITO_IDENTITY_POOL_ID", "").strip()
+            self.__identity_pool_id: str = os.getenv(
+                "COGNITO_IDENTITY_POOL_ID", ""
+            ).strip()
             if not self.__identity_pool_id:
                 raise ValueError(
                     "La variable COGNITO_IDENTITY_POOL_ID es obligatoria para Face Liveness"
@@ -42,17 +53,19 @@ class AWSSettings:
 
     def rekognition(self):
         return boto3.client(
-            'rekognition',
+            "rekognition",
             region_name=self.__region,
             aws_access_key_id=self.__access_key_id,
-            aws_secret_access_key=self.__secret_access_key)
+            aws_secret_access_key=self.__secret_access_key,
+        )
 
     def s3(self):
         return boto3.client(
-            's3',
+            "s3",
             region_name=self.__region,
             aws_access_key_id=self.__access_key_id,
-            aws_secret_access_key=self.__secret_access_key)
+            aws_secret_access_key=self.__secret_access_key,
+        )
 
     def bucket_name(self):
         return self.__bucket_name
