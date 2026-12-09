@@ -5,7 +5,7 @@ services:
     build:
       context: .
       dockerfile: Dockerfile
-    image: api-marcaje:${IMAGE_TAG:-prod}
+    image: api-marcaje:prod
     container_name: api-marcaje-prod
     env_file:
       - .env
@@ -14,7 +14,7 @@ services:
       SQLITE_DB_PATH: /data/api_marcaje.sqlite3
       SQLITE_BACKUP_DIR: /backups
     ports:
-      - "${API_BIND_IP:-0.0.0.0}:${API_PORT:-8000}:8000"
+      - "127.0.0.1:8021:8000"
     volumes:
       - api_sqlite:/data
       - api_sqlite_backups:/backups
