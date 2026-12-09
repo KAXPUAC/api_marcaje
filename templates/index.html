@@ -257,6 +257,44 @@
       letter-spacing: 0.02em;
     }
 
+    .env-badge {
+      display: inline-flex;
+      align-items: center;
+      gap: 0.38rem;
+      padding: 0.34rem 0.78rem;
+      border-radius: 999px;
+      font-size: 0.76rem;
+      font-weight: 700;
+      letter-spacing: 0.05em;
+      text-transform: uppercase;
+      border: 1px solid transparent;
+    }
+
+    .env-badge-dot {
+      width: 7px;
+      height: 7px;
+      border-radius: 50%;
+      background: currentColor;
+    }
+
+    .env-production {
+      color: #D1FAE5;
+      background: rgba(16, 185, 129, 0.20);
+      border-color: rgba(110, 231, 183, 0.48);
+    }
+
+    .env-beta {
+      color: #FEF3C7;
+      background: rgba(245, 158, 11, 0.24);
+      border-color: rgba(252, 211, 77, 0.55);
+    }
+
+    .env-development {
+      color: #E0E7FF;
+      background: rgba(255, 255, 255, 0.14);
+      border-color: rgba(255, 255, 255, 0.28);
+    }
+
     .theme-toggle {
       display: inline-flex;
       align-items: center;
@@ -712,6 +750,12 @@
             </div>
 
             <div class="top-actions">
+              {% if app_env_label %}
+              <span class="env-badge env-{{ app_env | default('development') }}">
+                <span class="env-badge-dot" aria-hidden="true"></span>
+                {{ app_env_label }}
+              </span>
+              {% endif %}
               <span class="version-badge">v{{ version }}</span>
               <button
                 type="button"
