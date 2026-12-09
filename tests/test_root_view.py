@@ -331,31 +331,39 @@ class TestEnvironmentAndDockerConfig(unittest.TestCase):
         self.assertIn("**/__pycache__", dockerignore_lines)
         self.assertIn("**/*.py[cod]", dockerignore_lines)
 
-        base = yaml.safe_load((REPO_ROOT / "docker-compose.yml").read_text(encoding="utf-8"))
+        self.assertFalse((REPO_ROOT / "docker-compose.yml").exists())
         beta = yaml.safe_load((REPO_ROOT / "docker-compose.beta.yml").read_text(encoding="utf-8"))
         prod = yaml.safe_load((REPO_ROOT / "docker-compose.prod.yml").read_text(encoding="utf-8"))
 
-        base_api = base["services"]["api"]
-        self.assertEqual(base_api.get("env_file"), [".env"])
-        self.assertTrue(base_api.get("init"))
-        self.assertIn("ALL", base_api.get("cap_drop", []))
-        self.assertIn("no-new-privileges:true", base_api.get("security_opt", []))
-        self.assertNotIn("API_WORKERS", base_api.get("environment", {}))
-        self.assertNotIn("SQLITE_BACKUP_RETENTION", base_api.get("environment", {}))
-        hc_script = base_api["healthcheck"]["test"][-1]
-        compile(hc_script, "<healthcheck>", "exec")
-        self.assertIn("/health/live", hc_script)
-        self.assertIn("data.get('status') == 'ok'", hc_script)
+        for compose_cfg in (beta, prod):
+            api_svc = compose_cfg["services"]["api"]
+            self.assertEqual(api_svc.get("build"), {"context": ".", "dockerfile": "Dockerfile"})
+            self.assertEqual(api_svc.get("env_file"), [".env"])
+            self.assertEqual(
+                api_svc.get("volumes"),
+                ["api_sqlite:/data", "api_sqlite_backups:/backups"],
+            )
+            self.assertEqual(set(compose_cfg.get("volumes", {}).keys()), {"api_sqlite", "api_sqlite_backups"})
+            self.assertTrue(api_svc.get("init"))
+            self.assertEqual(api_svc.get("restart"), "unless-stopped")
+            self.assertIn("ALL", api_svc.get("cap_drop", []))
+            self.assertIn("no-new-privileges:true", api_svc.get("security_opt", []))
+            self.assertEqual(api_svc["environment"]["SQLITE_DB_PATH"], "/data/api_marcaje.sqlite3")
+            self.assertEqual(api_svc["environment"]["SQLITE_BACKUP_DIR"], "/backups")
+            self.assertNotIn("ENABLE_DOCS", api_svc["environment"])
+            self.assertNotIn("API_WORKERS", api_svc["environment"])
+            self.assertNotIn("SQLITE_BACKUP_RETENTION", api_svc["environment"])
+            self.assertEqual(api_svc.get("logging", {}).get("driver"), "json-file")
+            hc_script = api_svc["healthcheck"]["test"][-1]
+            compile(hc_script, "<healthcheck>", "exec")
+            self.assertIn("/health/live", hc_script)
+            self.assertIn("data.get('status') == 'ok'", hc_script)
 
         self.assertNotEqual(beta["name"], prod["name"])
         self.assertNotEqual(
             beta["services"]["api"]["container_name"],
             prod["services"]["api"]["container_name"],
         )
-        self.assertNotIn("env_file", beta["services"]["api"])
-        self.assertNotIn("env_file", prod["services"]["api"])
-        self.assertNotIn("ENABLE_DOCS", beta["services"]["api"].get("environment", {}))
-        self.assertNotIn("ENABLE_DOCS", prod["services"]["api"].get("environment", {}))
         self.assertEqual(beta["services"]["api"]["environment"]["APP_ENV"], "beta")
         self.assertEqual(prod["services"]["api"]["environment"]["APP_ENV"], "production")
         self.assertIn(":-8001}:8000", beta["services"]["api"]["ports"][0])

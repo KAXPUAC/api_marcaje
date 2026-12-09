@@ -1,15 +1,15 @@
 # Despliegue con Docker (Beta y Producción)
 
-La aplicación utiliza **una sola imagen Docker multi-stage** ([Dockerfile](../Dockerfile)) y archivos override de Compose para aislar completamente **Beta** y **Producción** (contenedores, redes, puertos y volúmenes SQLite separados).
+La aplicación utiliza **una sola imagen Docker multi-stage** ([Dockerfile](../Dockerfile)) y dos archivos Compose autocontenidos e independientes ([docker-compose.beta.yml](../docker-compose.beta.yml) y [docker-compose.prod.yml](../docker-compose.prod.yml)) para aislar completamente **Beta** y **Producción** (contenedores, redes, puertos y volúmenes SQLite separados).
 
 Cada entorno se despliega desde su propia carpeta o servidor con su archivo **`.env` independiente en la raíz del proyecto** (nunca se comparte entre ambientes ni se copia dentro de la imagen Docker; `.dockerignore` excluye `.env` y Docker Compose lee `./.env` desde la raíz del proyecto en el host).
 
 > **Requisito:** Docker Compose v2 (`docker compose`, versión `2.4+`) para soporte nativo de `name:` y `deploy.resources.limits`.
 
-| Ambiente | Proyecto Compose | Contenedor | Puerto por defecto | Docs (`/docs`) | Archivo de entorno |
+| Ambiente | Archivo Compose | Proyecto / Contenedor | Puerto por defecto | Docs (`/docs`) | Archivo de entorno |
 | --- | --- | --- | --- | --- | --- |
-| **Beta** | `api-marcaje-beta` | `api-marcaje-beta` | `8001 -> 8000` | Habilitado (`true`) | `./.env` (propio de Beta) |
-| **Producción** | `api-marcaje-prod` | `api-marcaje-prod` | `8000 -> 8000` | Deshabilitado (`false`) | `./.env` (propio de Producción) |
+| **Beta** | `docker-compose.beta.yml` | `api-marcaje-beta` | `8001 -> 8000` | Habilitado (`true`) | `./.env` (propio de Beta) |
+| **Producción** | `docker-compose.prod.yml` | `api-marcaje-prod` | `8000 -> 8000` | Deshabilitado (`false`) | `./.env` (propio de Producción) |
 
 ---
 
@@ -36,14 +36,14 @@ Configura en cada `.env` valores propios y aislados:
 ## 2. Desplegar Beta (desde la raíz del proyecto de Beta)
 
 ```bash
-docker compose -f docker-compose.yml -f docker-compose.beta.yml up -d --build
+docker compose -f docker-compose.beta.yml up -d --build
 ```
 
 Verificar estado, salud y logs:
 
 ```bash
-docker compose -f docker-compose.yml -f docker-compose.beta.yml ps
-docker compose -f docker-compose.yml -f docker-compose.beta.yml logs -f api
+docker compose -f docker-compose.beta.yml ps
+docker compose -f docker-compose.beta.yml logs -f api
 curl -s http://127.0.0.1:8001/health/live
 curl -s http://127.0.0.1:8001/health
 ```
@@ -57,23 +57,23 @@ curl -s http://127.0.0.1:8001/health
 ### Opción A: Construir y levantar Producción directamente
 
 ```bash
-docker compose -f docker-compose.yml -f docker-compose.prod.yml up -d --build
+docker compose -f docker-compose.prod.yml up -d --build
 ```
 
 ### Opción B (Recomendada si ambos corren en el mismo servidor): Promover la misma imagen probada en Beta
 
 ```bash
 # 1. En la carpeta de Beta: construir una versión etiquetada (ej. 1.0.0) y probar
-IMAGE_TAG=1.0.0 docker compose -f docker-compose.yml -f docker-compose.beta.yml up -d --build
+IMAGE_TAG=1.0.0 docker compose -f docker-compose.beta.yml up -d --build
 
 # 2. En la carpeta de Producción: promover exactamente esa imagen sin reconstruir
-IMAGE_TAG=1.0.0 docker compose -f docker-compose.yml -f docker-compose.prod.yml up -d --no-build
+IMAGE_TAG=1.0.0 docker compose -f docker-compose.prod.yml up -d --no-build
 ```
 
 Verificar Producción:
 
 ```bash
-docker compose -f docker-compose.yml -f docker-compose.prod.yml ps
+docker compose -f docker-compose.prod.yml ps
 curl -s http://127.0.0.1:8000/health/live
 curl -s http://127.0.0.1:8000/health
 ```
@@ -86,10 +86,10 @@ Cada ambiente tiene sus propios volúmenes (`api-marcaje-beta_api_sqlite*` y `ap
 
 ```bash
 # Respaldo de Producción (desde la carpeta de Producción)
-docker compose -f docker-compose.yml -f docker-compose.prod.yml exec -T api python scripts/backup_sqlite.py
+docker compose -f docker-compose.prod.yml exec -T api python scripts/backup_sqlite.py
 
 # Respaldo de Beta (desde la carpeta de Beta)
-docker compose -f docker-compose.yml -f docker-compose.beta.yml exec -T api python scripts/backup_sqlite.py
+docker compose -f docker-compose.beta.yml exec -T api python scripts/backup_sqlite.py
 ```
 
 > **Nota sobre volúmenes migrados:** los volúmenes creados por primera vez heredan automáticamente permisos `10001:10001`. Si reutilizas un volumen creado con una versión anterior de la imagen (donde `/backups` pertenecía a `root`), ajusta su propietario una sola vez a `10001:10001`.
@@ -100,8 +100,8 @@ docker compose -f docker-compose.yml -f docker-compose.beta.yml exec -T api pyth
 
 ```bash
 # Reiniciar solo Beta (desde la carpeta de Beta)
-docker compose -f docker-compose.yml -f docker-compose.beta.yml restart
+docker compose -f docker-compose.beta.yml restart
 
 # Reiniciar solo Producción (desde la carpeta de Producción)
-docker compose -f docker-compose.yml -f docker-compose.prod.yml restart
+docker compose -f docker-compose.prod.yml restart
 ```
