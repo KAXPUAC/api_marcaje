@@ -1,0 +1,15 @@
+name: api-marcaje-prod
+
+services:
+  api:
+    image: api-marcaje:${IMAGE_TAG:-prod}
+    container_name: api-marcaje-prod
+    environment:
+      APP_ENV: production
+    ports:
+      - "${API_BIND_IP:-0.0.0.0}:${API_PORT:-8000}:8000"
+    deploy:
+      resources:
+        limits:
+          cpus: "2.0"
+          memory: 1G

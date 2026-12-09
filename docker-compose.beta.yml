@@ -1,0 +1,15 @@
+name: api-marcaje-beta
+
+services:
+  api:
+    image: api-marcaje:${IMAGE_TAG:-beta}
+    container_name: api-marcaje-beta
+    environment:
+      APP_ENV: beta
+    ports:
+      - "${API_BIND_IP:-0.0.0.0}:${API_PORT:-8001}:8000"
+    deploy:
+      resources:
+        limits:
+          cpus: "1.0"
+          memory: 512M
