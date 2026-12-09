@@ -4,8 +4,10 @@ import unittest
 from unittest.mock import MagicMock, patch
 
 from fastapi import HTTPException
+from fastapi.testclient import TestClient
 import oracledb
 
+import main
 from oracleug.models.dynamics import Dynamics
 from oracleug.models.pkg_personal import PkgPersonal
 from oracleug.ora_db import (
@@ -483,7 +485,14 @@ class TestRouterValidations(unittest.TestCase):
             mock_pkg = mock_pkg_cls.return_value
             mock_pkg.carreras_alumno.return_value = {
                 "PSQLCODE": 0,
-                "RETVAL": [{"Cod_Carrera": 101, "Nombre_Carrera": "Sistemas"}],
+                "RETVAL": [
+                    {
+                        "Carrera": "ISC",
+                        "Nombre": "Ingenieria en Sistemas",
+                        "Nombre_Corto": "ISC",
+                        "Nombre_Ingles": "Systems Engineering",
+                    }
+                ],
             }
 
             result = lab_router.carreras_alumno(
@@ -495,10 +504,27 @@ class TestRouterValidations(unittest.TestCase):
             mock_pkg.carreras_alumno.assert_called_once_with(pcarnet="20240001")
             self.assertEqual(
                 result,
-                {
-                    "PSQLCODE": "0",
-                    "RETVAL": [{"Cod_Carrera": "101", "Nombre_Carrera": "Sistemas"}],
-                },
+                [
+                    {
+                        "Carrera": "ISC",
+                        "Nombre": "Ingenieria en Sistemas",
+                        "Nombre_Corto": "ISC",
+                        "Nombre_Ingles": "Systems Engineering",
+                    }
+                ],
+            )
+
+            mock_pkg.carreras_alumno.return_value = {
+                "PSQLCODE": "1",
+                "RETVAL": [{"Carrera": "ISC"}],
+            }
+            self.assertEqual(
+                lab_router.carreras_alumno(
+                    req,
+                    CarrerasAlumnos(Usuario="jdoe", Carnet="20240001"),
+                    current_user={"username": "jdoe"},
+                ),
+                [],
             )
 
             invalid = lab_router.carreras_alumno(
@@ -580,15 +606,39 @@ class TestFotoServiceAndRouter(unittest.TestCase):
     def test_foto_router_endpoints(self):
         raw = b"photo-bytes"
         b64 = base64.b64encode(raw).decode("ascii")
+        correlativo_b64 = base64.b64encode(b"10").decode("ascii")
         with patch.object(foto_router, "FotografiaOracle") as mock_foto_cls:
             mock_foto_cls.return_value.get_foto_bytes.return_value = raw
-            resp_bytes = foto_router.get_photo_bytes(10, current_user={"username": "jdoe"})
+            resp_bytes = foto_router.get_photo_bytes(
+                correlativo_b64,
+                current_user={"username": "jdoe"},
+            )
             self.assertEqual(resp_bytes.body, raw)
+            mock_foto_cls.return_value.get_foto_bytes.assert_called_once_with(correlativo=10)
+
+            for bad_correlativo in (
+                "",
+                "no-es-base64!!!",
+                base64.b64encode(b"abc").decode("ascii"),
+                base64.b64encode(b"0").decode("ascii"),
+                base64.b64encode(b"-5").decode("ascii"),
+            ):
+                with self.assertRaises(HTTPException) as ctx_bad:
+                    foto_router.get_photo_bytes(bad_correlativo, current_user={"username": "jdoe"})
+                self.assertEqual(ctx_bad.exception.status_code, 400)
 
             mock_foto_cls.return_value.get_foto_base64.return_value = b64
-            resp_b64 = foto_router.get_photo_base64(10, current_user={"username": "jdoe"})
+            resp_b64 = foto_router.get_photo_base64(
+                correlativo_b64,
+                current_user={"username": "jdoe"},
+            )
             self.assertEqual(resp_b64.correlativo, 10)
             self.assertEqual(resp_b64.foto_base64, b64)
+            mock_foto_cls.return_value.get_foto_base64.assert_called_once_with(10)
+
+            with self.assertRaises(HTTPException) as ctx_bad_b64:
+                foto_router.get_photo_base64("no-es-base64!!!", current_user={"username": "jdoe"})
+            self.assertEqual(ctx_bad_b64.exception.status_code, 400)
 
         with patch.object(foto_router, "upload_photo") as mock_upload:
             mock_upload.return_value = foto_service.UploadPhotoResponse(
@@ -602,6 +652,326 @@ class TestFotoServiceAndRouter(unittest.TestCase):
             )
             self.assertTrue(resp_up.actualizada)
             mock_upload.assert_called_once_with(codigo_empleado="EMP10", fotografia_b64=b64)
+
+
+class TestLabAndFotoResponseContracts(unittest.TestCase):
+    @classmethod
+    def setUpClass(cls):
+        cls.app = main.create_app(enable_docs=True)
+        cls.app.dependency_overrides[auth_service.get_current_user] = lambda: {
+            "username": "jdoe"
+        }
+        cls.client = TestClient(cls.app)
+
+    def test_lab_buscar_alumno_and_carga_papel_response_models(self):
+        with patch.object(lab_router, "PkgLaboratorio") as mock_pkg_cls:
+            mock_pkg = mock_pkg_cls.return_value
+            mock_pkg.buscar_alumno_lab.return_value = {
+                "PSQLCODE": 0,
+                "PCARNET_OUT": "20240001",
+                "PAPELLIDO1": "PEREZ",
+                "PAPELLIDO2": "LOPEZ",
+                "PNOMBRE1": "JUAN",
+                "PNOMBRE2": None,
+                "PCORRELATIVO": 12345,
+                "PCARRERA": "ISC",
+                "PMENSAJE": "OK",
+                "PAUTORIZA": "S",
+                "PMENSAJE_LAB": "Autorizado",
+            }
+            resp = self.client.post(
+                "/api/v1/lab/BuscarAlumno",
+                json={"Usuario": "jdoe", "Carnet": "20240001"},
+            )
+            self.assertEqual(resp.status_code, 200)
+            self.assertEqual(
+                resp.json(),
+                {
+                    "PSQLCODE": "0",
+                    "PCARNET_OUT": "20240001",
+                    "PAPELLIDO1": "PEREZ",
+                    "PAPELLIDO2": "LOPEZ",
+                    "PNOMBRE1": "JUAN",
+                    "PNOMBRE2": None,
+                    "PCORRELATIVO": "12345",
+                    "PCARRERA": "ISC",
+                    "PMENSAJE": "OK",
+                    "PAUTORIZA": "S",
+                    "PMENSAJE_LAB": "Autorizado",
+                },
+            )
+
+            invalid_resp = self.client.post(
+                "/api/v1/lab/BuscarAlumno",
+                json={"Usuario": "   ", "Carnet": ""},
+            )
+            self.assertEqual(invalid_resp.status_code, 200)
+            self.assertEqual(invalid_resp.json(), {"Respuesta": "Parametros no válidos"})
+
+            mock_pkg.carga_papel.return_value = {
+                "RETORNO_FUNCION": "OK",
+                "PSQLCODE": 0,
+                "PMENSAJE": "Carga registrada",
+            }
+            papel_resp = self.client.post(
+                "/api/v1/lab/CargaPapelLab",
+                json={
+                    "Usuario": "jdoe",
+                    "Carrera": "ISC",
+                    "Carnet": "20240001",
+                    "Cantidad": 10,
+                    "Monto": 5.5,
+                    "Papel": "CARTA",
+                },
+            )
+            self.assertEqual(papel_resp.status_code, 200)
+            self.assertEqual(
+                papel_resp.json(),
+                {
+                    "RETORNO_FUNCION": "OK",
+                    "PSQLCODE": "0",
+                    "PMENSAJE": "Carga registrada",
+                },
+            )
+
+            papel_invalid = self.client.post(
+                "/api/v1/lab/CargaPapelLab",
+                json={
+                    "Usuario": "jdoe",
+                    "Carrera": "ISC",
+                    "Carnet": "20240001",
+                    "Cantidad": 0,
+                    "Monto": 0,
+                    "Papel": "CARTA",
+                },
+            )
+            self.assertEqual(papel_invalid.status_code, 200)
+            self.assertEqual(papel_invalid.json(), {"Respuesta": "Parametros no válidos"})
+
+    def test_lab_cursor_endpoints_unwrap_retval(self):
+        with patch.object(lab_router, "PkgLaboratorio") as mock_pkg_cls:
+            mock_pkg = mock_pkg_cls.return_value
+
+            mock_pkg.perfiles.return_value = {
+                "PSQLCODE": "0",
+                "RETVAL": [{"Depto": "TI", "Puesto": "Analista", "Status": "A"}],
+            }
+            for path in ("/api/v1/lab/BuscarPerfilesLab", "/api/v1/lab/BuscarPerfilesAgrupados"):
+                resp = self.client.post(path, json={"Usuario": "jdoe", "Correlativo": "10"})
+                self.assertEqual(resp.status_code, 200)
+                self.assertEqual(resp.json(), [{"Depto": "TI", "Puesto": "Analista", "Status": "A"}])
+
+            mock_pkg.carreras_alumno.return_value = {
+                "PSQLCODE": 0,
+                "RETVAL": [
+                    {
+                        "Carrera": "ISC",
+                        "Nombre": "Ingenieria",
+                        "Nombre_Corto": "ISC",
+                        "Nombre_Ingles": None,
+                    }
+                ],
+            }
+            carreras_resp = self.client.post(
+                "/api/v1/lab/Alumnos/Carreras",
+                json={"Usuario": "jdoe", "Carnet": "20240001"},
+            )
+            self.assertEqual(carreras_resp.status_code, 200)
+            self.assertEqual(
+                carreras_resp.json(),
+                [
+                    {
+                        "Carrera": "ISC",
+                        "Nombre": "Ingenieria",
+                        "Nombre_Corto": "ISC",
+                        "Nombre_Ingles": None,
+                    }
+                ],
+            )
+
+            mock_pkg.estado_cuenta_cp.return_value = {
+                "PSQLCODE": 0,
+                "RETVAL": [
+                    {
+                        "Saldo": "10.00",
+                        "Carnet": "20240001",
+                        "Carrera": "ISC",
+                        "Cargos": "5.00",
+                        "Concepto": "IMP",
+                        "Descripcion": "Impresiones",
+                    }
+                ],
+            }
+            estado_resp = self.client.post(
+                "/api/v1/lab/Alumnos/EstadoCuenta",
+                json={"Usuario": "jdoe", "Carnet": "20240001", "Carrera": "ISC"},
+            )
+            self.assertEqual(estado_resp.status_code, 200)
+            self.assertEqual(
+                estado_resp.json(),
+                [
+                    {
+                        "Saldo": "10.00",
+                        "Carnet": "20240001",
+                        "Carrera": "ISC",
+                        "Cargos": "5.00",
+                        "Concepto": "IMP",
+                        "Descripcion": "Impresiones",
+                    }
+                ],
+            )
+
+            mock_pkg.laboratorio_pertenece.return_value = {
+                "PSQLCODE": 0,
+                "RETVAL": [
+                    {"Rol": "ADMIN", "Codigorol": 1, "Lugar": 201, "Descripcion": "Lab 201"},
+                    {"Rol": "ADMIN", "Codigorol": 1, "Lugar": 202, "Descripcion": None},
+                ],
+            }
+            depto_resp = self.client.post("/api/v1/lab/Usuarios/Depto", json={"Usuario": "jdoe"})
+            self.assertEqual(depto_resp.status_code, 200)
+            self.assertEqual(
+                depto_resp.json(),
+                [
+                    {"Rol": "ADMIN", "Codigorol": "1", "Lugar": "201", "Descripcion": "Lab 201"},
+                    {"Rol": "ADMIN", "Codigorol": "1", "Lugar": "202", "Descripcion": None},
+                ],
+            )
+
+            deptos_resp = self.client.post("/api/v1/lab/Usuarios/Deptos", json={"Usuario": "jdoe"})
+            self.assertEqual(deptos_resp.status_code, 200)
+            self.assertEqual(
+                deptos_resp.json(),
+                [
+                    {
+                        "Rol": "ADMIN",
+                        "Codigorol": "1",
+                        "Lugares": [
+                            {"Rol": "ADMIN", "Codigorol": "1", "Lugar": "201", "Descripcion": "Lab 201"},
+                            {"Rol": "ADMIN", "Codigorol": "1", "Lugar": "202", "Descripcion": None},
+                        ],
+                    }
+                ],
+            )
+
+    def test_foto_http_contracts_including_base64_correlativo(self):
+        raw = b"\xff\xd8\xff\xe0jpeg"
+        b64_img = base64.b64encode(raw).decode("ascii")
+        correlativo_b64 = base64.b64encode(b"12345").decode("ascii")
+        correlativo_b64_unpadded = correlativo_b64.rstrip("=")
+
+        with patch.object(foto_router, "FotografiaOracle") as mock_foto_cls:
+            mock_foto_cls.return_value.get_foto_bytes.return_value = raw
+
+            resp = self.client.get(f"/api/v1/foto/{correlativo_b64}")
+            self.assertEqual(resp.status_code, 200)
+            self.assertEqual(resp.headers["content-type"], "application/octet-stream")
+            self.assertEqual(resp.content, raw)
+
+            resp_unpadded = self.client.get(f"/api/v1/foto/{correlativo_b64_unpadded}")
+            self.assertEqual(resp_unpadded.status_code, 200)
+            self.assertEqual(resp_unpadded.content, raw)
+
+            bad_resp = self.client.get("/api/v1/foto/not_valid_base64!!!")
+            self.assertEqual(bad_resp.status_code, 400)
+            self.assertEqual(bad_resp.json(), {"detail": "Correlativo en base64 no válido"})
+
+            mock_foto_cls.return_value.get_foto_bytes.return_value = None
+            not_found_resp = self.client.get(f"/api/v1/foto/{correlativo_b64}")
+            self.assertEqual(not_found_resp.status_code, 404)
+
+            mock_foto_cls.return_value.get_foto_base64.return_value = b64_img
+            b64_resp = self.client.get(f"/api/v1/fotob64/{correlativo_b64}")
+            self.assertEqual(b64_resp.status_code, 200)
+            self.assertEqual(
+                b64_resp.json(),
+                {"correlativo": 12345, "foto_base64": b64_img},
+            )
+
+            b64_unpadded_resp = self.client.get(f"/api/v1/fotob64/{correlativo_b64_unpadded}")
+            self.assertEqual(b64_unpadded_resp.status_code, 200)
+            self.assertEqual(
+                b64_unpadded_resp.json(),
+                {"correlativo": 12345, "foto_base64": b64_img},
+            )
+
+            b64_bad_resp = self.client.get("/api/v1/fotob64/not_valid_base64!!!")
+            self.assertEqual(b64_bad_resp.status_code, 400)
+            self.assertEqual(b64_bad_resp.json(), {"detail": "Correlativo en base64 no válido"})
+
+        with patch.object(foto_router, "upload_photo") as mock_upload:
+            mock_upload.return_value = foto_service.UploadPhotoResponse(
+                actualizada=True,
+                correlativo=12345,
+                mensaje="Fotografía actualizada correctamente",
+            )
+            up_resp = self.client.post(
+                "/api/v1/foto/SubirFoto",
+                json={"CodigoEmpleado": "EMP10", "FotografiaB64": b64_img},
+            )
+            self.assertEqual(up_resp.status_code, 200)
+            self.assertEqual(
+                up_resp.json(),
+                {
+                    "actualizada": True,
+                    "correlativo": 12345,
+                    "mensaje": "Fotografía actualizada correctamente",
+                },
+            )
+
+    def test_openapi_documents_all_lab_and_foto_responses(self):
+        schema = self.client.get("/openapi.json").json()
+        paths = schema["paths"]
+        components = schema["components"]["schemas"]
+
+        for model_name in (
+            "ErrorResponse",
+            "LabInvalidParamsResponse",
+            "BuscarAlumnoResponse",
+            "CargaPapelResponse",
+            "PerfilLabItem",
+            "CarreraAlumnoItem",
+            "EstadoCuentaItem",
+            "LaboratorioPerteneceItem",
+            "LaboratorioAgrupadoItem",
+            "PhotoBase64Response",
+            "UploadPhotoResponse",
+        ):
+            self.assertIn(model_name, components)
+
+        lab_paths = (
+            "/api/v1/lab/BuscarAlumno",
+            "/api/v1/lab/CargaPapelLab",
+            "/api/v1/lab/BuscarPerfilesLab",
+            "/api/v1/lab/BuscarPerfilesAgrupados",
+            "/api/v1/lab/Alumnos/Carreras",
+            "/api/v1/lab/Alumnos/EstadoCuenta",
+            "/api/v1/lab/Usuarios/Depto",
+            "/api/v1/lab/Usuarios/Deptos",
+        )
+        for path in lab_paths:
+            op = paths[path]["post"]
+            self.assertIn("200", op["responses"])
+            self.assertIn("401", op["responses"])
+            self.assertIn("500", op["responses"])
+            schema_200 = op["responses"]["200"]["content"]["application/json"]["schema"]
+            self.assertIn("anyOf", schema_200)
+
+        foto_bytes_op = paths["/api/v1/foto/{correlativo}"]["get"]
+        self.assertEqual(
+            foto_bytes_op["responses"]["200"]["content"]["application/octet-stream"]["schema"],
+            {"type": "string", "format": "binary"},
+        )
+        for code in ("400", "401", "404", "500"):
+            self.assertIn(code, foto_bytes_op["responses"])
+
+        foto_b64_op = paths["/api/v1/fotob64/{correlativo}"]["get"]
+        for code in ("200", "400", "401", "404", "500"):
+            self.assertIn(code, foto_b64_op["responses"])
+
+        foto_upload_op = paths["/api/v1/foto/SubirFoto"]["post"]
+        for code in ("200", "400", "401", "404", "500"):
+            self.assertIn(code, foto_upload_op["responses"])
 
 
 if __name__ == "__main__":
