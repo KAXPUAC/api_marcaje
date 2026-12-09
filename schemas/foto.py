@@ -1,9 +1,9 @@
-from pydantic import BaseModel
+from pydantic import BaseModel, Field
 
 
 class PhotoBase64Response(BaseModel):
-    correlativo: int
-    foto_base64: str
+    correlativo: int = Field(description="Correlativo de la persona")
+    foto_base64: str = Field(description="Fotografía codificada en base64")
 
 
 class Fotografia(BaseModel):
@@ -12,6 +12,6 @@ class Fotografia(BaseModel):
 
 
 class UploadPhotoResponse(BaseModel):
-    actualizada: bool
-    correlativo: int
-    mensaje: str
+    actualizada: bool = Field(description="Indica si la fotografía fue modificada en Oracle")
+    correlativo: int = Field(description="Correlativo asociado al código de empleado")
+    mensaje: str = Field(description="Mensaje descriptivo del resultado de la operación")
